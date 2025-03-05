@@ -1,0 +1,249 @@
+.selector {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  transform: translateX(0);
+
+  &.horizontal {
+    transform: translateY(0);
+  }
+}
+
+.menu {
+  width: 500px;
+  background: #2d2d2d;
+  left: 60px; // Account for nav width
+  color: white;
+  height: 100vh;
+  overflow-y: auto;
+  padding: 15px;
+  position: relative;
+  box-shadow: 3px 0 20px rgba(0,0,0,0.8); 
+}
+
+// Ensure burger menu icon stays independent
+.navbar-toggler {
+  z-index: 1010;
+  position: relative;
+  transition: z-index 0.3s ease-in-out;
+}
+
+.menu-footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 15px;
+  background: #2d2d2d;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.menu-wrapper {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  transform: translateX(-600px);
+  transition: transform 0.3s ease-in-out;
+  z-index: 1000;
+  display: none;
+  visibility: hidden;
+  background: transparent; // Remove white background
+  width: 600px;
+}
+
+.print-overlay {
+  display: none;
+  position: fixed;
+}
+
+.accordion {
+  .accordion-item {
+    background-color: #2d2d2d;
+    border: 0; // Remove border
+    margin-bottom: 5px;
+  }
+  app-smartrouting {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .accordion-button,
+  app-design .accordion-button,
+  app-controls .accordion-button,
+  app-printing .accordion-button,
+  app-sharing .accordion-button,
+  app-download .accordion-button {
+    color: #d4d4d4;
+    background-color: #2d2d2d !important;
+    transition: all 0.2s ease-in-out;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+  
+    .info-button {
+      margin-left: auto;  // Push to the right
+      margin-right: 5px; // Space from the right edge
+    }
+  
+    &::after {
+      margin-left: 0px; // Space between info button and accordion arrow
+      border-color: #d4d4d4;
+      color: #d4d4d4;
+      filter: brightness(0) invert(1); // Makes the arrow white
+    }
+    &:not(.collapsed)::after {
+      border-color: #d4d4d4;
+      color: #d4d4d4;
+      filter: brightness(0) invert(1);
+    }
+  }
+
+  .accordion-body {
+    background-color: #2d2d2d;
+    padding: 15px;
+  }
+}
+
+.button-container {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.define-button {
+  flex: 1;
+  background-color: #2d2d2d;
+  color: #d4d4d4;
+  border: 1px solid #404040;
+  padding: 8px;
+  
+  &:hover {
+    background-color: #404040;
+    color: #ffffff;
+  }
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px;
+  color: #ffffff; // Set text color to white
+  
+  label {
+    color: #ffffff; // Ensure label text is white
+    margin-bottom: 0;
+  }
+
+  
+  .image-container {
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    
+    img {
+      width: 16px !important;
+      height: 16px !important;
+      object-fit: contain;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+  }
+}
+
+.geojson-output-container {
+  background-color: #3c3c3c;
+  padding: 15px;
+  border: 1px solid #4a4a4a;
+  border-radius: 4px;
+  margin-top: 15px;
+  max-height: 200px;
+  overflow-y: auto;
+  font-family: monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  color: #fff;
+}
+
+#bbox-output {
+  background-color: #3c3c3c;
+  border: 1px solid #4a4a4a;
+  border-radius: 4px;
+  padding: 0.5rem;
+  margin: 0;
+  color: #fff;
+}
+
+.btn,
+button:not(.close-button):not(.accordion-button) {
+  margin: 5px;
+  padding: 8px 16px;
+  background-color: #2d2d2d !important;
+  color: white !important;
+  border: 1px solid #4a4a4a !important;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+
+  &:hover {
+    background-color: #4a4a4a !important;
+  }
+
+  &:disabled {
+    background-color: #3c3c3c !important;
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  &.hidden {
+    display: none;
+  }
+}
+
+.layer-controls {
+  margin: 15px 0;
+  
+  h4 {
+    color: white;
+    margin-bottom: 10px;
+  }
+  
+  .feature-item {
+    margin: 5px 0;
+    
+    input[type="checkbox"] {
+      margin-right: 8px;
+    }
+  }
+}
+
+@media only screen and (max-width: 768px) {
+  .menu {
+    width: 100%;
+    height: 40vh;
+
+    .close-button {
+      top: 10px;
+      right: 10px;
+    }
+  }
+
+  .menu-wrapper {
+    width: 100%;
+    height: 40vh;
+    transform: translateY(-40vh);
+
+    &.expanded {
+      transform: translateY(0);
+    }
+  }
+}

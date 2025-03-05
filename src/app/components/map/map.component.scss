@@ -1,0 +1,270 @@
+#map {
+  width: 97%;
+  height: calc(100%);
+  left: 60px;
+  right: 200px;
+  z-index: 0; /* Karte unter anderen Elementen */
+  top: 0px;
+  background: white; /* Sichere Standardfarbe */
+}
+
+.coordinates {
+  position: absolute;
+  bottom: 50px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.8); /* Light background */
+  padding: 5px 10px;
+  border-radius: 3px;
+  font-size: 14px;
+  z-index: 1;
+  color: #333333; /* Dark text color */
+}
+
+.coordinate-system-selector {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 255, 255, 0.8); /* Light background */
+  padding: 5px 10px;
+  border-radius: 3px;
+  z-index: 1;
+  color: #333333; /* Dark text color */
+}
+
+.coordinate-system-selector label {
+  margin-right: 5px;
+}
+
+.toggle-coordinates-btn {
+  position: absolute;
+  bottom: 40px;
+  left: 80px;
+  background: rgba(255, 255, 255, 0.8); /* Light background */
+  padding: 5px 10px;
+  border-radius: 3px;
+  z-index: 1;
+  cursor: pointer;
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #333333; /* Dark text color */
+}
+
+.toggle-coordinates-btn i {
+  font-size: 20px;
+}
+
+.maplibregl-ctrl-bottom-right {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  display: flex;
+  flex-flow: column;
+  align-items: flex-end;
+}
+
+.maplibregl-popup,
+.maplibregl-popup-close-button,
+.search-control-wrapper {
+  font-family: var(--bs-body-font-family) !important;
+  font-size: var(--bs-body-font-size) !important;
+  font-weight: var(--bs-body-font-weight) !important;
+  line-height: var(--bs-body-line-height) !important;
+}
+
+.maplibregl-popup {
+  max-width: 400px !important;
+}
+
+.maplibregl-popup-close-button {
+  font-size: 1.5rem !important;
+  padding-right: 6px;
+  color: #333333;
+  top: -4px;
+}
+
+.maplibregl-ctrl {
+  background-color: #fff !important; /* Light background */
+  color: #333 !important; /* Dark text color */
+  border: 1px solid #ccc !important; /* Light border */
+}
+
+.maplibregl-ctrl button {
+  background-color: #fff !important; /* Light background */
+  color: #333 !important; /* Dark text color */
+  border: none !important;
+  cursor: pointer !important;
+}
+
+.maplibregl-ctrl button:hover {
+  background-color: #f0f0f0 !important; /* Lighter background on hover */
+}
+
+.maplibregl-ctrl button:focus {
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.2) !important; /* Dark outline on focus */
+}
+
+.maplibregl-ctrl-group {
+  background-color: #fff !important; /* Light background */
+  border: 1px solid #ccc !important; /* Light border */
+}
+
+.maplibregl-ctrl-group button {
+  background-color: #fff !important; /* Light background */
+  color: #333 !important; /* Dark text color */
+  border: none !important;
+  cursor: pointer !important;
+}
+
+.maplibregl-ctrl-group button:hover {
+  background-color: #f0f0f0 !important; /* Lighter background on hover */
+}
+
+.maplibregl-ctrl-group button:focus {
+  outline: none !important;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.2) !important; /* Dark outline on focus */
+}
+
+.maplibregl-ctrl-icon {
+  filter: none !important; /* No color inversion */
+}
+
+.search-control {
+  position: absolute;
+  top: 20px;
+  right: 10px;
+  width: 400px; /* Increased width for more space */
+  transition: all 0.3s ease-in-out; /* Etwas schneller */
+  border-radius: 25px; /* Runde Ecken */
+  display: flex;
+  align-items: center;
+  padding: 10px;
+  background: #fff !important; /* Light background */
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  color: #333 !important; /* Dark text color */
+}
+
+.search-control.expanded {
+  height: auto;
+}
+
+.search-control input {
+  outline: none !important;
+  width: 100%;
+  height: 30px; /* Reduced height for input fields */
+  border: none !important;
+  border-radius: 20px; /* Runde Ecken */
+  padding-left: 10px;
+  padding-right: 10px;
+  font-size: 16px;
+  background-color: #fff !important; /* Light input background */
+  color: #333 !important; /* Dark text color */
+  margin-bottom: 10px;
+}
+
+.suggestions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 200px;
+  overflow-y: auto;
+  background: white;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  position: absolute;
+  z-index: 1500;
+  width: 100%;
+}
+
+.suggestions li {
+  padding: 10px;
+  cursor: pointer;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.suggestions li:hover {
+  background-color: #e6f7ff;
+}
+
+.control-buttons {
+  display: flex;
+  gap: 5px;
+  margin-left: 10px; /* Move buttons to the right of the box */
+}
+
+.control-buttons button {
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.control-buttons button.active {
+  background: #0074D9;
+  color: #fff;
+  border-color: #0074D9;
+}
+
+.grid-control-button {
+  background: #fff;
+  border: none;
+  cursor: pointer;
+  padding: 5px 10px;
+  
+  &:hover {
+    background-color: #f0f0f0;
+  }
+  
+  i {
+    font-size: 16px;
+  }
+}
+
+.maplibregl-ctrl-grid {
+  width: 30px;
+  height: 30px;
+  background: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  position: relative;
+  
+  &:hover {
+    background-color: #f0f0f0;
+  }
+
+  .maplibregl-ctrl-icon {
+    display: block;
+    width: 100%;
+    height: 100%;
+    text-align: center;
+    line-height: 30px;
+  }
+}
+
+.grid-control {
+  .grid-system-select {
+    display: none;
+    margin: 5px;
+    padding: 3px;
+    border: 1px solid #ccc;
+    border-radius: 3px;
+    background: white;
+    font-size: 12px;
+    
+    &:focus {
+      outline: none;
+      border-color: #0074d9;
+    }
+  }
+
+  &:hover .grid-system-select {
+    display: block;
+  }
+}

@@ -1,0 +1,38 @@
+<div id="map" #map></div>
+<div class="search-control" [class.expanded]="isRoutingMode">
+  <div style="flex-grow: 1;">
+    <div *ngIf="!isRoutingMode">
+      <input type="text" placeholder="Suche" (input)="onSearchInput($event)" [(ngModel)]="searchAddress" (keyup.enter)="onSearchEnter()" />
+      <ul *ngIf="suggestions.length > 0" class="suggestions">
+        <li *ngFor="let suggestion of suggestions" (click)="selectSuggestion(suggestion)">
+          {{ suggestion.display_name }}
+        </li>
+      </ul>
+    </div>
+    <div *ngIf="isRoutingMode">
+      <input type="text" placeholder="Startpunkt" (input)="onStartPointInput($event)" [(ngModel)]="startAddress" (keyup.enter)="calculateRoute()" />
+      <button (click)="useCurrentLocation()">
+        <span role="img" aria-label="current location">📍</span>
+      </button>
+      <ul *ngIf="startSuggestions.length > 0" class="suggestions">
+        <li *ngFor="let suggestion of startSuggestions" (click)="selectStartSuggestion(suggestion)">
+          {{ suggestion.display_name }}
+        </li>
+      </ul>
+      <input type="text" placeholder="Endpunkt" (input)="onEndPointInput($event)" [(ngModel)]="endAddress" (keyup.enter)="calculateRoute()" />
+      <ul *ngIf="endSuggestions.length > 0" class="suggestions">
+        <li *ngFor="let suggestion of endSuggestions" (click)="selectEndSuggestion(suggestion)">
+          {{ suggestion.display_name }}
+        </li>
+      </ul>
+      <button (click)="calculateRoute()">Route berechnen</button>
+    </div>
+  </div>
+  <div class="control-buttons">
+    <button (click)="toggleSearchMode()" [class.active]="!isRoutingMode">🔍</button>
+    <button (click)="toggleRoutingMode()" [class.active]="isRoutingMode">🛣️</button>
+  </div>
+</div>
+<div class="coordinates" *ngIf="coordinates">
+  {{ coordinates }}
+</div>

@@ -1,0 +1,121 @@
+<div class="accordion-item">
+    <h2 class="accordion-header" id="headingPrint">
+        <button class="outer accordion-button collapsed fs-6" type="button" data-bs-toggle="collapse"
+            data-bs-target="#collapsePrint" aria-expanded="false" aria-controls="collapsePrint" #collapsePrint>
+            <i class="bi bi-printer me-2 fs-5"></i>Drucken
+            <i class="bi bi-info-circle info me-3 fs-5 " role="tooltip" data-bs-toggle="tooltip" data-bs-placement="right" title="Hier kann der gewünschte Kartenausschnitt als Karte im PDF- oder PNG-Format gespeichert werden."></i>
+        </button>
+    </h2>
+    <div id="collapsePrint" class="accordion-collapse collapse" aria-labelledby="headingPrint"
+        data-bs-parent="#accordionSidebar">
+        <div class="accordion-body">
+            <div>
+                <div class="mb-3">
+                    <label for="fileSelect" class="form-label">Dateiformat</label>
+                    <select id="fileSelect" class="form-select" (change)="setFileFormat($event)">
+                        <option>PDF</option>
+                        <option>PNG</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="orientation-select" class="form-label">Ausrichtung</label>
+                    <select id="orientation-select" class="form-select" (change)="setOrientation($event)">
+                        <option>Hochformat</option>
+                        <option>Querformat</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Größe</label>
+                    <select class="form-select" (change)="setPrintFormat($event)">
+                        <option *ngFor="let format of this.printFormats">
+                            {{format.name}}
+                        </option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">DPI</label>
+                    <select class="form-select" (change)="setDPI($event)">
+                        <option *ngFor="let dpi of this.dpis">
+                            {{dpi}}
+                        </option>
+                    </select>
+                </div>
+                <!-- Füge diesen Block direkt nach dem DPI-Auswahlblock ein -->
+                <div class="mb-3">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="gridToggle" 
+                               [(ngModel)]="config.enableGrid">
+                        <label class="form-check-label" for="gridToggle">Koordinatengitter anzeigen</label>
+                    </div>
+                </div>
+                <!-- Füge diesen Block direkt nach dem Grid-Aktivierungsschalter ein -->
+                <div class="mb-3" *ngIf="config.enableGrid">
+                    <label class="form-label">Gittersystem</label>
+                    <select class="form-select" [(ngModel)]="config.gridSystem">
+                        <option value="utm">UTM</option>
+                        <option value="wgs84">WGS84 (Längen-/Breitengrad)</option>
+                        <option value="mgrs">MGRS</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <button class="btn btn-outline-primary mb-2 w-100" (click)="createScaleAwareBoundingBox()">
+                        <i class="bi bi-aspect-ratio me-2"></i>
+                        Druckbereich nach DIN-Norm erstellen
+                    </button>
+                </div>
+                <!-- Ersetzen Sie den bestehenden Maßstabsblock durch diesen -->
+                <div class="mb-3">
+                    <label for="scale-input" class="form-label">Maßstab</label>
+                    <div class="d-flex">
+                        <input id="scale-input" class="form-control" type="number" 
+                               [value]="config.scale" 
+                               (change)="onScaleInput($event)">
+                        <i class="bi ps-2 {{this.isScaleLocked ? 'bi-lock' : 'bi-unlock'}}" style="font-size: 25px;"
+                           (click)="toggleScaleLocked()"></i>
+                    </div>
+                    <small class="text-muted">1 : {{config.scale}}</small>
+                </div>
+                <div class="mb-4">
+                    <label for="mapText-container" class="form-label">Beschriftung</label>
+                    <div id="mapText-container">
+                        <input #headerInput type="text" class="form-control" 
+                               [(ngModel)]="headerValue" 
+                               placeholder="Kartentitel">
+                        <input #descriptionInput type="text" class="form-control" 
+                               [(ngModel)]="descriptionValue" 
+                               placeholder="Kartenbeschreibung">
+                    </div>
+                </div>
+                <div class="mb-3" *ngIf="requiredSheets && requiredSheets.total > 1">
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle me-2"></i>
+                        Der ausgewählte Bereich erfordert {{ requiredSheets.total }} Karten
+                        ({{ requiredSheets.width }}x{{ requiredSheets.height }})
+                    </div>
+                </div>
+
+                <!-- Füge diese neue Zeile hinzu -->
+                <button (click)="printMap()" class="btn btn-primary w-100" #printBtn>Karte erzeugen</button>
+            </div>
+        </div>
+    </div>
+    <div id="render-map" style="display: none; position: absolute; left: -9999px;">
+        <div class="render-container" style="background-color: white;">
+            <div class="print-wrapper">
+                <div class="print-header">
+                    <h2>{{headerValue || 'Ecxellence Map'}}</h2>
+                    <p>{{descriptionValue || 'Kartenbeschreibung'}}</p>
+                </div>
+                <div class="map-container">
+                    <!-- Map will be rendered here -->
+                </div>
+                <div class="print-footer">
+                    <div class="footer-content">
+                        <span>{{currentDate | date:'dd.MM.yyyy'}}</span>
+                    </div>
+                    <div class="attribution">© BWI Center of Excellence Software Engeneering</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

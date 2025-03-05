@@ -1,0 +1,34 @@
+<div class="routing-box">
+  <h3>Routing</h3>
+  <label for="startPoint">Startpunkt:</label>
+  <input
+    id="startPoint"
+    type="text"
+    [(ngModel)]="startAddress"
+    (input)="onStartPointInput($event)"
+    placeholder="Startpunkt eingeben"
+    class="form-control"
+  />
+  <ul *ngIf="startSuggestions.length > 0" class="suggestions">
+    <li *ngFor="let suggestion of startSuggestions" (click)="selectStartSuggestion(suggestion)">
+      {{ suggestion.display_name }}
+    </li>
+  </ul>
+
+  <label for="endPoint">Endpunkt:</label>
+  <input
+    id="endPoint"
+    type="text"
+    [(ngModel)]="endAddress"
+    (input)="onEndPointInput($event)"
+    placeholder="Endpunkt eingeben"
+    class="form-control"
+  />
+  <ul *ngIf="endSuggestions.length > 0" class="suggestions">
+    <li *ngFor="let suggestion of endSuggestions" (click)="selectEndSuggestion(suggestion)">
+      {{ suggestion.display_name }}
+    </li>
+  </ul>
+
+  <button class="btn btn-primary" (click)="calculateRoute()">Route berechnen</button>
+</div>

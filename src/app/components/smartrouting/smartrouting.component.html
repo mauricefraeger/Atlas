@@ -1,0 +1,71 @@
+<div class="smartrouting-container">
+    <form [formGroup]="routeForm" (ngSubmit)="onSubmit()" class="form-container">
+        <div class="input-section">
+    <div class="title">
+      <h1>Military Routing Planner</h1>
+    </div>
+  
+    <form [formGroup]="routeForm" (ngSubmit)="onSubmit()" class="form-container">
+      <div class="input-section">
+        <div class="route-planning">
+          <h4>Routenplanung</h4>
+          <div class="input-group">
+            <label>
+              <span>Startpunkt</span>
+              <div class="input-with-button">
+                <input formControlName="start_point" type="text" placeholder="Startadresse eingeben">
+                <button type="button" (click)="setStartPoint()" [class.active]="isSettingStart" title="Auf Karte auswählen">
+                  <i class="fas fa-location-crosshairs"></i>
+                </button>
+              </div>
+            </label>
+          </div>
+          <div class="input-group">
+            <label>
+              <span>Zwischenstopp</span>
+              <div class="input-with-button">
+                <input formControlName="way_point" type="text" placeholder="Optional: Zwischenstopp eingeben">
+                <button type="button" class="map-button" disabled style="visibility: hidden">
+                  <i class="fas fa-map-marker-alt"></i>
+                </button>
+              </div>
+            </label>
+          </div>
+          <div class="input-group">
+            <label>
+              <span>Ziel</span>
+              <div class="input-with-button">
+                <input formControlName="end_point" type="text" placeholder="Zieladresse eingeben">
+                <button type="button" (click)="setEndPoint()" [class.active]="isSettingEnd" title="Auf Karte auswählen">
+                  <i class="fas fa-crosshairs"></i>
+                </button>
+              </div>
+            </label>
+          </div>
+        </div>
+  
+        <div class="transport-criteria">
+          <h4>Transportkriterien</h4>
+          <div class="input-group">
+            <label>Höchstes Gesamtgewicht (kg):</label>
+            <input formControlName="max_weight" type="number" min="0">
+          </div>
+          <div class="input-group">
+            <label>Höchste Höhe (cm):</label>
+            <input formControlName="max_height" type="number" min="0">
+          </div>
+          <div class="input-group">
+            <label>Höchste Breite (cm):</label>
+            <input formControlName="max_width" type="number" min="0">
+          </div>
+        </div>
+      </div>
+  
+      <div class="button-group">
+        <button type="submit" class="primary-button" [disabled]="!routeForm.valid || isLoading">
+          <span *ngIf="!isLoading">Eingaben bestätigen</span>
+          <span *ngIf="isLoading" class="loading-spinner"></span>
+        </button>
+      </div>
+    </form>
+  </div>

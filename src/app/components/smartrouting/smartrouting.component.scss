@@ -1,0 +1,208 @@
+.smartrouting-container {
+    padding: 15px;
+    color: white;
+  
+    h4 {
+      margin: 0 0 15px;
+      color: white;
+      font-size: 16px;
+      text-align: center;
+    }
+  
+    .form-container {
+      .input-section {
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+  
+      .route-planning,
+      .transport-criteria {
+        margin-bottom: 20px;
+      }
+  
+      .input-group {
+        margin-bottom: 10px;
+  
+        label {
+          display: block;
+          margin-bottom: 5px;
+          font-size: 14px;
+          color: #ccc;
+        }
+  
+        input {
+          width: 210%;
+          padding: 8px;
+          background: #3c3c3c;
+          border: 1px solid #4a4a4a;
+          color: white;
+          border-radius: 4px;
+          font-size: 14px;
+  
+          &:focus {
+            outline: none;
+            border-color: #0074D9;
+          }
+  
+          &::placeholder {
+            color: #666;
+          }
+  
+          &:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+          }
+        }
+      }
+    }
+  
+    .button-group {
+      margin-top: 20px;
+      text-align: center;
+  
+      button {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+  
+        &.primary-button {
+          background-color: #0074D9;
+          color: white;
+  
+          &:hover:not(:disabled) {
+            background-color: #0063b8;
+          }
+  
+          &:disabled {
+            background-color: #004c8c;
+            cursor: not-allowed;
+          }
+        }
+      }
+    }
+  
+    .loading-spinner {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 1s ease-in-out infinite;
+    }
+  }
+  
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+  
+  ::ng-deep {
+    .hover-popup {
+        .maplibregl-popup-content {
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .maplibregl-popup-tip {
+            border-top-color: rgba(0, 0, 0, 0.7);
+        }
+    }
+
+    .click-popup {
+        .maplibregl-popup-content {
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            
+            h4 {
+                margin: 0 0 5px 0;
+                color: #333;
+            }
+            
+            p {
+                margin: 0;
+                color: #666;
+            }
+        }
+    }
+
+    .blocked-popup .maplibregl-popup-content {
+      background: rgba(255, 0, 0, 0.9);
+      color: white;
+    }
+
+    .info-popup .maplibregl-popup-content {
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+    }
+
+    .blocked-warning {
+      color: #ff0000;
+      font-weight: bold;
+    }
+}
+
+.input-with-button {
+  position: relative;
+  width: 100%;
+
+  input {
+    width: 100%;
+    padding: 8px;
+    padding-right: 40px; // Platz für den Button
+    background: #3c3c3c;
+    border: 1px solid #4a4a4a;
+    color: white;
+    border-radius: 4px;
+    font-size: 14px;
+
+    &:focus {
+      outline: none;
+      border-color: #0074D9;
+    }
+
+    &::placeholder {
+      color: #666;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+
+  button {
+    position: absolute;
+    left: 190%;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 32px;
+    padding: 6px;
+    background: #3c3c3c;
+    border: 1px solid #4a4a4a;
+    color: white;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    &:hover {
+      background: #4a4a4a;
+    }
+
+    &.active {
+      background: #0074D9;
+      border-color: #0074D9;
+    }
+  }
+}

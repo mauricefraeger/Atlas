@@ -1,0 +1,151 @@
+.mining-container {
+  padding: 15px;
+}
+
+.feature-container {
+  background-color: #ffffff; // White background
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  padding: 1rem;
+  margin: 0;
+  max-height: 300px;
+  overflow-y: auto;
+  color: #212529; // Dark text
+}
+
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px;
+  color: #212529; // Dark text
+  
+  .image-container {
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    
+    img {
+      width: 16px !important;
+      height: 16px !important;
+      object-fit: contain;
+      flex-shrink: 0;
+      display: inline-block;
+      vertical-align: middle;
+    }
+  }
+
+  label {
+    color: #212529; // Dark text
+    margin-bottom: 0;
+  }
+}
+
+#bbox-output {
+  background-color: #ffffff; // White background
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  padding: 0.5rem;
+  margin: 0;
+  color: #212529; // Dark text
+}
+
+.geojson-output-container {
+  background-color: #ffffff; // White background
+  padding: 15px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  margin-top: 15px;
+  max-height: 200px;
+  overflow-y: auto;
+  font-family: monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  color: #212529; // Dark text
+}
+
+.popup-content {
+  padding: 10px;
+  max-width: 220px;
+
+  h4 {
+    margin: 0 0 8px 0;
+    font-size: 14px;
+    font-weight: bold;
+  }
+
+  .detection-image {
+    margin-top: 10px;
+    
+    img {
+      width: 100%;
+      border-radius: 4px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+  }
+
+  .image-id {
+    font-size: 12px;
+    color: #666;
+    margin-top: 5px;
+  }
+
+  img {
+    display: block;
+    margin: 8px 0;
+  }
+
+  p {
+    margin: 8px 0 0 0;
+    font-size: 12px;
+  }
+}
+
+.btn {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 8px 16px;
+  font-size: 14px;
+  border-radius: 4px;
+  
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.d-grid {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.button-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+
+  .btn {
+    flex: 1;
+    margin-bottom: 0;
+    
+    &:last-child {
+      flex: 1;  // Make clear button same width as mining button
+    }
+  }
+}
+
+// Override the general btn class for the download button
+.download-button {
+  width: 100%;
+  &.active {
+    background-color: #0d6efd;  // Bootstrap primary blue
+    border-color: #0d6efd;
+    color: white;
+  }
+}
+
+.flex-grow-1 {
+  flex-grow: 1;
+}

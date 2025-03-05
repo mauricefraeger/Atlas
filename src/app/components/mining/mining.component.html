@@ -1,0 +1,46 @@
+<div class="mining-container">
+  <div class="mb-3">
+    <div class="button-group">
+      <button class="btn btn-primary mb-2" (click)="toggleBoundingBox()">
+        <i class="bi bi-bounding-box me-2"></i>Draw Bounding Box
+      </button>
+    </div>
+    <div id="bbox-output" #bboxOutput class="text-muted small">
+      Click Draw Bounding Box button and drag on map to select area
+    </div>
+  </div>
+
+  <div class="feature-container mb-3">
+    <div id="feature-list" class="feature-list">
+      <div *ngFor="let feature of features" class="feature-item">
+        <input type="checkbox" 
+               [id]="feature.id" 
+               [value]="feature.id" 
+               (change)="onFeatureSelect($event)">
+        <img *ngIf="feature.sprite" [src]="feature.sprite" [alt]="feature.name">
+        <label [for]="feature.id">{{feature.name}}</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-grid gap-2">
+    <div class="button-row">
+      <button class="btn btn-primary" (click)="detectByBoundingBox()" [disabled]="isLoading">
+        <i class="bi bi-search me-2"></i>Start Mining
+      </button>
+      <button class="btn" 
+              [ngClass]="hasResults ? 'btn-danger' : 'btn-secondary'"
+              (click)="clearMiningData()">
+        <i class="bi bi-trash me-2"></i>Clear
+      </button>
+    </div>
+    <button class="btn btn-secondary download-button" 
+            [ngClass]="{'active': hasResults}"
+            #downloadGeoJSONButton 
+            (click)="downloadGeoJSON()">
+      <i class="bi bi-download me-2"></i>Download GeoJSON
+    </button>
+  </div>
+
+  <div class="geojson-output-container mt-3" #geojsonOutput></div>
+</div>

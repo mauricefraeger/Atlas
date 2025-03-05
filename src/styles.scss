@@ -1,0 +1,74 @@
+body {
+    height: 100vh;
+    max-height: -webkit-fill-available;
+    min-height: -webkit-fill-available;
+    overflow: hidden;
+    margin: 0; /* Entfernen Sie den Standard-Rand */
+    padding: 0; /* Entfernen Sie die Standard-Auffüllung */
+}
+html {
+    height: -webkit-fill-available;
+}
+.btn {
+    padding: .375rem 1.25rem !important;
+}
+
+.info {
+  display: block;
+  float:right;
+  margin-left: auto;
+  color: var(--bs-secondary) ;
+}
+
+body.dark-mode {
+    background-color: #252526;
+    color: #d4d4d4;
+  }
+  
+  body.dark-mode .menu {
+    background-color: #252526;
+  }
+  
+  body.dark-mode .accordion-button {
+    background-color: #3c3c3c;
+    color: #d4d4d4;
+  }
+  
+  body.dark-mode .accordion-button:not(.collapsed) {
+    background-color: #3c3c3c;
+  }
+  
+  body.dark-mode .accordion-body {
+    background-color: #2d2d2d;
+    color: #d4d4d4;
+  }
+  
+  body.dark-mode .form-control {
+    background-color: #3c3c3c;
+    color: #d4d4d4;
+    border: 1px solid #555555;
+  }
+  
+  body.dark-mode .btn-primary {
+    background-color: #007acc;
+    border-color: #007acc;
+  }
+  
+  body.dark-mode .btn-secondary {
+    background-color: #3c3c3c;
+    border-color: #555555;
+  }
+  
+  body.dark-mode .btn-primary:hover,
+  body.dark-mode .btn-primary:focus,
+  body.dark-mode .btn-primary:active {
+    background-color: #005a9e;
+    border-color: #005a9e;
+  }
+  
+  body.dark-mode .btn-secondary:hover,
+  body.dark-mode .btn-secondary:focus,
+  body.dark-mode .btn-secondary:active {
+    background-color: #555555;
+    border-color: #555555;
+  }
