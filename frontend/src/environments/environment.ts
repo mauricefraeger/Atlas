@@ -35,6 +35,9 @@ export let environment = {
     4: 'http://localhost:8787/styles/osm-liberty-3D/style.json', // Liberty+KI
     5: 'http://localhost:8787/styles/mf-1024/style.json', // MF-1024
     6: 'http://localhost:8787/styles/dark-matter/style.json', // Nacht
+    7: 'https://api.maptiler.com/maps/topo-v2/style.json?key=ilF7e6KPtrXikZN22Uya', // Maptiler Cloud Contour Lines 
+    8: 'https://api.maptiler.com/maps/satellite/style.json?key=ilF7e6KPtrXikZN22Uya', // Maptiler Cloud Hybrid
+
   } as Record<number, string>,
   
   dpis: [96, 100, 200, 300, 400, 500, 508, 600],
@@ -117,7 +120,7 @@ export let environment = {
       topPlusBg: true,
       topPlusBgBehind: 'Hintergrund',
       useMetaData: false,
-      isBeta: true
+      isBeta: false
     },
     {
       name: 'Grau',
@@ -126,16 +129,16 @@ export let environment = {
       topPlusBg: true,
       topPlusBgBehind: 'Hintergrund',
       useMetaData: false,
-      isBeta: true
+      isBeta: false
     },
     {
       name: 'Liberty+KI',
-      imgUrl: 'assets/basemap_colour.png',
+      imgUrl: 'assets/basemap_liberty.png',
       styling: 'http://localhost:8787/styles/osm-liberty-3D/style.json',
       topPlusBg: false,
       topPlusBgBehind: 'Hintergrund_FF',
       useMetaData: false,
-      isBeta: true
+      isBeta: false
     },
     {
       name: 'Nacht',
@@ -144,14 +147,41 @@ export let environment = {
       topPlusBg: true,
       topPlusBgBehind: 'Hintergrund',
       useMetaData: false,
-      isBeta: true
+      isBeta: false
     },
     {
       name: 'MF-1024',
-      imgUrl: 'assets/basemap_bw.png',
+      imgUrl: 'assets/basemap_mf.png',
       styling: 'http://localhost:8787/styles/mf-1024/style.json',
       topPlusBg: true,
       topPlusBgBehind: 'Hintergrund',
+      useMetaData: false,
+      isBeta: false
+    },
+    {
+      name: 'Maptiler Topo',
+      imgUrl: 'assets/basemap_topo.png',
+      styling: 'https://api.maptiler.com/maps/topo-v2/style.json?key=ilF7e6KPtrXikZN22Uya',
+      topPlusBg: true,
+      topPlusBgBehind: 'Hintergrund',
+      useMetaData: false,
+      isBeta: true
+    },
+    {
+      name: 'Satellit Hybrid',
+      imgUrl: 'assets/basemap_satellite.png',  // You'll need to add this image or reuse another
+      styling: 'https://api.maptiler.com/maps/hybrid/style.json?key=ilF7e6KPtrXikZN22Uya',
+      topPlusBg: false,
+      topPlusBgBehind: '',
+      useMetaData: false,
+      isBeta: true
+    },
+    {
+      name: 'Gebirgskarte',
+      imgUrl: 'assets/basemap_mountain.png',
+      styling: 'https://api.maptiler.com/maps/outdoor/style.json?key=ilF7e6KPtrXikZN22Uya',
+      topPlusBg: false,
+      topPlusBgBehind: '',
       useMetaData: false,
       isBeta: true
     }

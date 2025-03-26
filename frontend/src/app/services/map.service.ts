@@ -7,6 +7,7 @@ import { Layer, LayerGroup } from '../entities/layergroup';
 import { Control } from '../entities/control';
 import { Basemap } from '../entities/basemap';
 import { Configuration } from '../entities/configuration';
+import {GlobeControl} from '../components/controls/globe.control';
 import PositionedPitchControl from '../components/controls/maplibre-gl.positioned.pitch.control';
 import PositionedGeolocateControl from '../components/controls/maplibre-gl.positioned.geolocate.control';
 import PositionedNavigationControl from '../components/controls/maplibre-gl.positioned.navigation.control';
@@ -369,7 +370,8 @@ export class MapService {
       zoom: this.zoom,
       preserveDrawingBuffer: true,
       center: [this.lon, this.lat],
-      maxZoom: 19
+      maxZoom: 19,
+      maxPitch: 85  // Allow higher pitch angles for 3D views
     })
     this.map.on('move', () => {
       this.pitch = parseFloat(this.map?.getPitch().toFixed(0) ?? "0")
@@ -621,20 +623,41 @@ export class MapService {
    * @param index Index of the basemap
    */
   setActiveBasemap(basemap: Basemap, index: number) {
-    console.log("INDEX: ", index)
-    this.activeBasemap = basemap
-    this.activeBasemapIndex = index
-    this.saturation = 0
-    this.brightness = 0
-    this.map?.setStyle(basemap.styling, { diff: true })
+    console.log("INDEX: ", index);
+    this.activeBasemap = basemap;
+    this.activeBasemapIndex = index;
+    this.saturation = 0;
+    this.brightness = 0;
+    
+    // Store if 3D was enabled before style change
+    const was3DModeEnabled = this.map?.getTerrain() !== null;
+    
+    this.map?.setStyle(basemap.styling, { diff: true });
     this.map?.once('styledata', () => {
-      this.addBackground()
-      if (this.activeBasemap?.useMetaData) {
-        this.getMetaData().then(meta => this.updateLayerGroups(meta))
-      } else {
-        this.updateLayerGroups()
+      this.addBackground();
+      
+      // Restore terrain if it was active
+      if (was3DModeEnabled) {
+        // Find the GlobeControl and reapply terrain
+        const globeControl = this.map?._controls.find(
+          ctrl => ctrl instanceof GlobeControl
+        ) as GlobeControl | undefined;
+        
+        if (globeControl) {
+          globeControl.setupTerrainSource();
+          this.map?.setTerrain({
+            source: 'terrain-source',
+            exaggeration: 1.5
+          });
+        }
       }
-    })
+      
+      if (this.activeBasemap?.useMetaData) {
+        this.getMetaData().then(meta => this.updateLayerGroups(meta));
+      } else {
+        this.updateLayerGroups();
+      }
+    });
   }
 
   /**
@@ -845,5 +868,228 @@ export class MapService {
 
   public getZoom(): number {
     return this.map?.getZoom() || 0;
+  }
+
+  /**
+   * Fügt GeoJSON-Daten als Layer zur Karte hinzu
+   * @param geojson Die anzuzeigenden GeoJSON-Daten
+   * @param id Die ID für die Quelle und den Layer
+   */
+  addGeoJSONLayer(geojson: any, id: string = 'overpass-data'): void {
+    if (!this.map) return;
+    
+    // Alte Layer entfernen, falls vorhanden
+    if (this.map.getLayer(`${id}-point`)) {
+      this.map.removeLayer(`${id}-point`);
+    }
+    if (this.map.getLayer(`${id}-line`)) {
+      this.map.removeLayer(`${id}-line`);
+    }
+    if (this.map.getLayer(`${id}-polygon`)) {
+      this.map.removeLayer(`${id}-polygon`);
+    }
+    if (this.map.getSource(id)) {
+      this.map.removeSource(id);
+    }
+    
+    // Neue Quelle hinzufügen
+    this.map.addSource(id, {
+      type: 'geojson',
+      data: geojson
+    });
+    
+    // Punkt-Layer hinzufügen
+    this.map.addLayer({
+      id: `${id}-point`,
+      type: 'circle',
+      source: id,
+      filter: ['==', '$type', 'Point'],
+      paint: {
+        'circle-color': '#4a90e2',
+        'circle-radius': 6,
+        'circle-stroke-width': 1,
+        'circle-stroke-color': '#fff'
+      }
+    });
+    
+    // Linien-Layer hinzufügen
+    this.map.addLayer({
+      id: `${id}-line`,
+      type: 'line',
+      source: id,
+      filter: ['==', '$type', 'LineString'],
+      paint: {
+        'line-color': '#ff9100',
+        'line-width': 3
+      }
+    });
+    
+    // Polygon-Layer hinzufügen
+    this.map.addLayer({
+      id: `${id}-polygon`,
+      type: 'fill',
+      source: id,
+      filter: ['==', '$type', 'Polygon'],
+      paint: {
+        'fill-color': '#00bcd4',
+        'fill-opacity': 0.4,
+        'fill-outline-color': '#00838f'
+      }
+    });
+
+    // Funktion zum Erstellen der Popup-Inhalte
+    const createPopupContent = (props: any) => {
+      let html = '<div class="popup-content">';
+      
+      // Titel hinzufügen, wenn verfügbar
+      if (props.name) {
+        html += `<div class="popup-title">${props.name}</div>`;
+      }
+      
+      // Properties sortieren und anzeigen
+      const sortedKeys = Object.keys(props).sort();
+      for (const key of sortedKeys) {
+        // name wurde bereits als Titel verwendet
+        if (key !== 'name') {
+          html += `<div class="popup-row"><strong>${key}:</strong> ${props[key]}</div>`;
+        }
+      }
+      html += '</div>';
+      return html;
+    };
+
+    // Popup beim Klicken auf Punkt-Elemente
+    this.map.on('click', `${id}-point`, (e) => {
+      if (!e.features || e.features.length === 0) return;
+      
+      const feature = e.features[0];
+      const props = feature.properties;
+      
+      // HTML für die Properties erstellen
+      const html = createPopupContent(props);
+      
+      new maplibregl.Popup()
+        .setLngLat(e.lngLat)
+        .setHTML(html)
+        .addTo(this.map!);
+    });
+    
+    // Popup beim Klicken auf Linien
+    this.map.on('click', `${id}-line`, (e) => {
+      if (!e.features || e.features.length === 0) return;
+      
+      const feature = e.features[0];
+      const props = feature.properties;
+      
+      // HTML für die Properties erstellen
+      const html = createPopupContent(props);
+      
+      new maplibregl.Popup()
+        .setLngLat(e.lngLat) // Klickposition für Linie verwenden
+        .setHTML(html)
+        .addTo(this.map!);
+    });
+    
+    // Popup beim Klicken auf Polygone
+    this.map.on('click', `${id}-polygon`, (e) => {
+      if (!e.features || e.features.length === 0) return;
+      
+      const feature = e.features[0];
+      const props = feature.properties;
+      
+      // HTML für die Properties erstellen
+      const html = createPopupContent(props);
+      
+      new maplibregl.Popup()
+        .setLngLat(e.lngLat) // Klickposition für Polygon verwenden
+        .setHTML(html)
+        .addTo(this.map!);
+    });
+    
+    // Mauszeiger ändern beim Hovern über Features
+    const pointerHandlers = [`${id}-point`, `${id}-line`, `${id}-polygon`];
+    pointerHandlers.forEach(layerId => {
+      // Cursor ändern beim Hovern
+      this.map!.on('mouseenter', layerId, () => {
+        this.map!.getCanvas().style.cursor = 'pointer';
+      });
+      
+      this.map!.on('mouseleave', layerId, () => {
+        this.map!.getCanvas().style.cursor = '';
+      });
+    });
+  }
+  
+  /**
+   * Zoomt auf die Ausdehnung des GeoJSON
+   * @param geojson Die GeoJSON-Daten
+   */
+  fitBoundsToGeoJSON(geojson: any): void {
+    if (!this.map || !geojson.features || geojson.features.length === 0) return;
+    
+    // Bounds-Objekt erstellen
+    const bounds = new maplibregl.LngLatBounds();
+    
+    // Alle Feature-Koordinaten hinzufügen
+    geojson.features.forEach((feature: any) => {
+      if (feature.geometry.type === 'Point') {
+        bounds.extend(feature.geometry.coordinates);
+      } else if (feature.geometry.type === 'LineString') {
+        feature.geometry.coordinates.forEach((coord: [number, number]) => {
+          bounds.extend(coord);
+        });
+      } else if (feature.geometry.type === 'Polygon') {
+        feature.geometry.coordinates[0].forEach((coord: [number, number]) => {
+          bounds.extend(coord);
+        });
+      }
+    });
+    
+    // Auf die Bounds zoomen
+    this.map.fitBounds(bounds, {
+      padding: 50,
+      maxZoom: 16
+    });
+  }
+
+  /**
+   * Bewegt die Karte animiert zu einer bestimmten Position
+   * @param lon Längengrad (Longitude)
+   * @param lat Breitengrad (Latitude)
+   * @param zoom Zoom-Level (Optional, Standard ist 12)
+   */
+  flyTo(lon: number, lat: number, zoom: number = 12): void {
+    if (this.map) {
+      this.map.flyTo({
+        center: [lon, lat],
+        zoom: zoom,
+        essential: true, // Diese Animation ist für die Bedienung wesentlich
+        duration: 2000   // Animation dauert 2 Sekunden (in ms)
+      });
+    }
+  }
+
+  /**
+   * Entfernt einen GeoJSON-Layer von der Karte
+   * @param id Die ID des zu entfernenden Layers
+   */
+  removeGeoJSONLayer(id: string = 'overpass-result'): void {
+    if (!this.map) return;
+    
+    // Alle Arten von Layern entfernen (Punkte, Linien, Polygone)
+    const layerIds = [`${id}-point`, `${id}-line`, `${id}-polygon`];
+    
+    const map = this.map; // Store reference to ensure TypeScript knows it's not null
+    
+    layerIds.forEach(layerId => {
+      if (map.getLayer(layerId)) {
+        map.removeLayer(layerId);
+      }
+    });
+    
+    // Auch die Quelle entfernen
+    if (map.getSource(id)) {
+      map.removeSource(id);
+    }
   }
 }

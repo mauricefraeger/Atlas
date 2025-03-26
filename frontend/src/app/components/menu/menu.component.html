@@ -34,7 +34,7 @@
                     <h2 class="accordion-header" id="headingMining">
                         <button class="outer accordion-button collapsed fs-6" type="button" data-bs-toggle="collapse"
                             data-bs-target="#collapseMining" aria-expanded="false" aria-controls="collapseMining">
-                            <i class="bi bi-minecart-loaded me-2 fs-5"></i>Image Mining
+                            <i class="bi bi-minecart-loaded me-2 fs-5"></i> Mining Mapillary (StreetView Data)
                             <i class="bi bi-info-circle me-3 fs-5 info" role="tooltip" data-bs-toggle="tooltip" 
                                data-bs-placement="right" title="Hier können Objekte aus Mapillary extrahiert werden."></i>
                         </button>
@@ -93,6 +93,27 @@
                                 </div>
                               </div>
                             <app-smartrouting></app-smartrouting>
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="headingOverpass">
+                        <button class="outer accordion-button collapsed fs-6" type="button" 
+                                data-bs-toggle="collapse"
+                                data-bs-target="#collapseOverpass" 
+                                aria-expanded="false" 
+                                aria-controls="collapseOverpass">
+                            <i class="bi bi-terminal me-2 fs-5"></i> Mining OpenStreetMap
+                            <i class="bi bi-info-circle me-3 fs-5 info" 
+                               role="tooltip" 
+                               data-bs-toggle="tooltip" 
+                               data-bs-placement="right" 
+                               title="Standardisierte Abfragen für die Overpass API."></i>
+                        </button>
+                    </h2>
+                    <div id="collapseOverpass" class="accordion-collapse collapse" aria-labelledby="headingOverpass" data-bs-parent="#accordionSidebar">
+                        <div class="accordion-body">
+                            <app-overpass-query></app-overpass-query>
                         </div>
                     </div>
                 </div>

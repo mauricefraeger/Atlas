@@ -3,6 +3,7 @@ import { MapService } from 'src/app/services/map.service';
 import { DrawingService } from 'src/app/services/drawing.service';
 import * as maplibregl from 'maplibre-gl';
 import { GridControl } from '../controls/grid.control';
+import { GlobeControl } from '../controls/globe.control';  // Import the new control
 
 @Component({
   selector: 'app-map',
@@ -115,6 +116,10 @@ export class MapComponent implements OnInit {
     // Add grid control
     const gridControl = new GridControl();
     map.addControl(gridControl, 'bottom-right');
+    
+    // Add 3D globe control
+    const globeControl = new GlobeControl();
+    map.addControl(globeControl, 'bottom-right');
   }
 
   onSearchInput(event: Event): void {

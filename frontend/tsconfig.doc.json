@@ -1,9 +1,4 @@
 {
-    "include": [
-      "frontend/src/**/*.ts"
-    ],
-    "exclude": [
-      "src/test.ts",
-      "frontend/src/**/*.spec.ts"
-    ]
+    "include": ["src/**/*.ts"],
+    "exclude": ["src/test.ts", "src/**/*.spec.ts"]
   }

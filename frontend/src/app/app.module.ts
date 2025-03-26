@@ -20,6 +20,7 @@ import { AppRoutingModule } from './components/routing/app-routing.module';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { SmartRoutingComponent } from './components/smartrouting/smartrouting.component';
+import { OverpassQueryComponent } from './components/overpass-query/overpass-query.component'; // Import OverpassQueryComponent
 
 @NgModule({
   declarations: [
@@ -38,7 +39,8 @@ import { SmartRoutingComponent } from './components/smartrouting/smartrouting.co
     FooterComponent,
     RoutingComponent,
     MiningComponent,
-    SmartRoutingComponent  // Add comma here
+    SmartRoutingComponent,
+    OverpassQueryComponent  // Hier hinzufügen
   ],
   imports: [
     BrowserModule,

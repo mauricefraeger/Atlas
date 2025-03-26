@@ -1,4 +1,4 @@
-import { Control } from '../entities/control';
+import { Control } from './../entities/control';
 import { environment } from 'src/environments/environment';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
