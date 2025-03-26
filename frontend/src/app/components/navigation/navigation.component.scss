@@ -1,0 +1,78 @@
+.nav {
+  height: 100%; /* Höhe auf 100% setzen, um die gesamte Höhe des Bildschirms zu nutzen */
+  width: 60px; /* Breite der Leiste */
+  padding-top: 10px; /* Abstand nach oben */
+  padding-bottom: 10px; /* Abstand nach unten */
+  border-right: 2px solid rgba(0, 0, 0, 0.1); /* Transparenter Rand */
+  position: fixed; /* Fixierte Position links */
+  left: 0;
+  top: 0;
+  z-index: 1020; /* Z-Index auf 2 setzen, damit das Menü darüber liegt */
+  background:#252526; /* Transparenter Hintergrund */
+  display: flex;
+  flex-direction: column; /* Elemente vertikal anordnen */
+  justify-content: space-between; /* Elemente verteilen */
+  align-items: center;
+  backdrop-filter: blur(5px); /* Verwisch-Effekt */
+  color: #252526;
+}
+
+.navbar-item-container {
+  display: flex;
+  flex-direction: column; /* Elemente vertikal anordnen */
+  align-items: center;
+}
+
+.info-icon-container {
+  margin-top: auto; /* Schiebt das Info-Symbol ganz nach unten */
+  margin-bottom: 10px; /* Abstand vom unteren Rand */
+}
+
+.bi-info-circle {
+  font-size: 24px !important;
+  color: #d4d4d4;
+}
+
+.hamburger {
+  width: 40px;
+  margin-left: 10px;
+  align-self: flex-start;
+  position: relative;
+  z-index: 1025; // Higher z-index for hamburger
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
+  
+  &:hover {
+    opacity: 0.8;
+  }
+}
+
+.hamburger .line {
+  width: 30px;
+  height: 2px;
+  background-color: #d4d4d4;
+  display: block;
+  margin: 6px auto;
+  -webkit-transition: all 0.5s;
+  -o-transition: all 0.5s;
+  transition: all 0.5s;
+  border-radius: 3px;
+}
+
+.hamburger.is-active .line:nth-child(2) {
+  opacity: 0;
+}
+
+.hamburger.is-active .line:nth-child(1) {
+  -webkit-transform: translateY(8px) rotate(45deg);
+  -ms-transform: translateY(8px) rotate(45deg);
+  -o-transform: translateY(8px) rotate(45deg);
+  transform: translateY(8px) rotate(45deg);
+}
+
+.hamburger.is-active .line:nth-child(3) {
+  -webkit-transform: translateY(-8px) rotate(-45deg);
+  -ms-transform: translateY(-8px) rotate(-45deg);
+  -o-transform: translateY(-8px) rotate(-45deg);
+  transform: translateY(-8px) rotate(-45deg);
+}

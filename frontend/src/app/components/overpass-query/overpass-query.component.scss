@@ -1,0 +1,218 @@
+.overpass-query {
+  background-color: #2d2d2d;
+  padding: 15px;
+  border-radius: 4px;
+  color: #d4d4d4;
+  font-family: sans-serif;
+
+  .query-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 10px;
+  
+    label {
+      font-weight: bold;
+    }
+  
+    select {
+      padding: 5px;
+      background-color: #404040;
+      border: 1px solid #4a4a4a;
+      color: #ffffff;
+    }
+  
+    button {
+      align-self: flex-start;
+      background-color: #2d2d2d;
+      color: #d4d4d4;
+      border: 1px solid #4a4a4a;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+  
+      &:hover {
+        background-color: #404040;
+      }
+    }
+  }
+  
+  .loading,
+  .error {
+    margin-top: 10px;
+    font-style: italic;
+  }
+  
+  .result {
+    margin-top: 15px;
+    background-color: #3c3c3c;
+    padding: 10px;
+    border: 1px solid #4a4a4a;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 12px;
+    white-space: pre-wrap;
+  }
+}
+
+.mining-container {
+  padding: 15px;
+  
+  // Optional: Wenn der Hintergrund wirklich dunkel ist
+  background-color: #2d2d2d;
+  
+  .feature-container {
+    background-color: #3c3c3c;
+    border-color: #4a4a4a;
+    color: #d4d4d4;
+    
+    .form-label {
+      color: #ffffff;
+      font-weight: 500;
+    }
+    
+    .form-control, .form-select {
+      background-color: #2d2d2d;
+      border-color: #4a4a4a;
+      color: #ffffff;
+      
+      &::placeholder {
+        color: #a0a0a0;
+      }
+    }
+  }
+  
+  // Auch die Radio-Button-Labels anpassen
+  .query-mode .form-check-label {
+    color: #ffffff;
+  }
+}
+
+.feature-container {
+  background-color: #ffffff;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  padding: 1rem;
+  margin: 0;
+  color: #212529;
+  
+  // Diese Änderung macht die Labels dunkel genug für den weißen Hintergrund
+  .form-label {
+    color: #212529;
+    font-weight: 500;
+    margin-bottom: 0.5rem;
+  }
+}
+
+.query-mode {
+  .form-check {
+    margin-bottom: 8px;
+  }
+  
+  .form-check-input {
+    cursor: pointer;
+  }
+  
+  .form-check-label {
+    color: #212529;
+    cursor: pointer;
+  }
+}
+
+.form-control, .form-select {
+  background-color: #ffffff;
+  border: 1px solid #dee2e6;
+  color: #212529;
+  
+  &:focus {
+    border-color: #86b7fe;
+    box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+  }
+}
+
+.btn {
+  width: 100%;
+  padding: 8px 16px;
+  font-size: 14px;
+  border-radius: 4px;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+  
+  &.btn-primary {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    
+    &:hover {
+      background-color: #0b5ed7;
+      border-color: #0a58ca;
+    }
+  }
+  
+  &.btn-success {
+    background-color: #198754;
+    border-color: #198754;
+    
+    &:hover {
+      background-color: #157347;
+      border-color: #146c43;
+    }
+  }
+}
+
+.btn-group {
+  width: 100%;
+  margin-top: 8px;
+  
+  .btn {
+    flex: 1;
+    
+    &.btn-primary {
+      background-color: #0d6efd;
+      border-color: #0d6efd;
+    }
+    
+    &.btn-danger {
+      background-color: #dc3545;
+      border-color: #dc3545;
+      
+      // Feedback-Animation
+      transition: background-color 0.3s ease;
+      
+      &.success {
+        background-color: #198754;
+        border-color: #198754;
+      }
+    }
+  }
+}
+
+.alert {
+  padding: 10px;
+  border-radius: 4px;
+  
+  &.alert-info {
+    background-color: #cff4fc;
+    border-color: #b6effb;
+    color: #055160;
+  }
+  
+  &.alert-danger {
+    background-color: #f8d7da;
+    border-color: #f5c2c7;
+    color: #842029;
+  }
+}
+
+.geojson-output-container {
+  background-color: #ffffff;
+  padding: 15px;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  margin-top: 15px;
+  max-height: 200px;
+  overflow-y: auto;
+  font-family: monospace;
+  font-size: 12px;
+  white-space: pre-wrap;
+  color: #212529;
+}

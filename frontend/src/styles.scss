@@ -1,0 +1,110 @@
+body {
+    height: 100vh;
+    max-height: -webkit-fill-available;
+    min-height: -webkit-fill-available;
+    overflow: hidden;
+    margin: 0; /* Entfernen Sie den Standard-Rand */
+    padding: 0; /* Entfernen Sie die Standard-Auffüllung */
+}
+html {
+    height: -webkit-fill-available;
+}
+.btn {
+    padding: .375rem 1.25rem !important;
+}
+
+.info {
+  display: block;
+  float:right;
+  margin-left: auto;
+  color: var(--bs-secondary) ;
+}
+
+body.dark-mode {
+    background-color: #252526;
+    color: #d4d4d4;
+  }
+  
+  body.dark-mode .menu {
+    background-color: #252526;
+  }
+  
+  body.dark-mode .accordion-button {
+    background-color: #3c3c3c;
+    color: #d4d4d4;
+  }
+  
+  body.dark-mode .accordion-button:not(.collapsed) {
+    background-color: #3c3c3c;
+  }
+  
+  body.dark-mode .accordion-body {
+    background-color: #2d2d2d;
+    color: #d4d4d4;
+  }
+  
+  body.dark-mode .form-control {
+    background-color: #3c3c3c;
+    color: #d4d4d4;
+    border: 1px solid #555555;
+  }
+  
+  body.dark-mode .btn-primary {
+    background-color: #007acc;
+    border-color: #007acc;
+  }
+  
+  body.dark-mode .btn-secondary {
+    background-color: #3c3c3c;
+    border-color: #555555;
+  }
+  
+  body.dark-mode .btn-primary:hover,
+  body.dark-mode .btn-primary:focus,
+  body.dark-mode .btn-primary:active {
+    background-color: #005a9e;
+    border-color: #005a9e;
+  }
+  
+  body.dark-mode .btn-secondary:hover,
+  body.dark-mode .btn-secondary:focus,
+  body.dark-mode .btn-secondary:active {
+    background-color: #555555;
+    border-color: #555555;
+  }
+
+// Füge dies zu deiner globalen Stylesheet-Datei hinzu
+
+// Popup-Styling
+.maplibregl-popup {
+  max-width: 400px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.popup-content {
+  padding: 5px;
+}
+
+.popup-title {
+  font-weight: bold;
+  font-size: 1.1em;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 5px;
+}
+
+.popup-row {
+  margin-bottom: 4px;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.popup-row strong {
+  margin-right: 5px;
+  min-width: 100px;
+}
+
+// Verbessern der Lesbarkeit bei langen Attributwerten
+.popup-row {
+  word-break: break-word;
+}

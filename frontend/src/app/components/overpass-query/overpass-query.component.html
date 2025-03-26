@@ -1,0 +1,147 @@
+<div class="mining-container">
+    <div class="query-mode mb-3">
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="queryMode" id="radioFeatures" [(ngModel)]="queryMode" value="features">
+        <label class="form-check-label" for="radioFeatures">
+          Feature-Auswahl
+        </label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="queryMode" id="radioCustom" [(ngModel)]="queryMode" value="custom">
+        <label class="form-check-label" for="radioCustom">
+          Eigene Abfrage
+        </label>
+      </div>
+      <div class="form-check">
+        <input class="form-check-input" type="radio" name="queryMode" id="radioDeepSeek" [(ngModel)]="queryMode" value="deepseek">
+        <label class="form-check-label" for="radioDeepSeek">
+          Frage eingeben (DeepSeek)
+        </label>
+      </div>
+    </div>
+    
+    <div *ngIf="queryMode === 'features'" class="feature-container mb-3">
+      <div class="mb-3">
+        <div class="row">
+          <div class="col-md-6">
+            <h5>Bereich auswählen</h5>
+            <div class="input-group mb-3">
+              <input type="text" class="form-control" [(ngModel)]="regionName" placeholder="Ortsname (z.B. Berlin)">
+            </div>
+            
+            <h5>Features auswählen</h5>
+            <div class="feature-categories">
+              <div *ngFor="let category of featureCategories" class="mb-3">
+                <h6>{{ category.name }}</h6>
+                <div class="feature-list">
+                  <div *ngFor="let feature of category.features" class="form-check">
+                    <input class="form-check-input" type="checkbox" 
+                           [id]="'feature-' + feature.key + '-' + feature.value"
+                           [(ngModel)]="feature.selected"
+                           (change)="updateQuery()">
+                    <label class="form-check-label" [for]="'feature-' + feature.key + '-' + feature.value">
+                      {{ feature.label }}
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="col-md-6">
+            <h5>Filter</h5>
+            <div *ngIf="getSelectedFeatures().length > 0" class="filters-container">
+              <div *ngFor="let feature of getSelectedFeatures()" class="mb-3">
+                <h6>Filter für {{ feature.label }}</h6>
+                <div *ngIf="feature.filters" class="mb-2">
+                  <div *ngFor="let filter of feature.filters; let i = index" class="form-check">
+                    <input class="form-check-input" type="checkbox" 
+                           [id]="'filter-' + feature.key + '-' + i"
+                           [(ngModel)]="filter.selected"
+                           (change)="updateQuery()">
+                    <label class="form-check-label" [for]="'filter-' + feature.key + '-' + i">
+                      {{ filter.label }}
+                    </label>
+                    <div *ngIf="filter.options && filter.selected" class="ms-4">
+                      <select class="form-select form-select-sm" 
+                              [(ngModel)]="filter.selectedOption"
+                              (change)="updateQuery()">
+                        <option *ngFor="let option of filter.options" [value]="option.value">
+                          {{ option.label }}
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="!feature.filters || feature.filters.length === 0" class="text-muted">
+                  Keine Filter verfügbar
+                </div>
+              </div>
+            </div>
+            <div *ngIf="getSelectedFeatures().length === 0" class="text-center text-muted p-3">
+              Bitte wählen Sie mindestens ein Feature aus, um Filter anzuzeigen
+            </div>
+          </div>
+        </div>
+        
+        <div class="mt-3">
+          <h5>Generierte Overpass-Abfrage</h5>
+          <div class="border p-2 bg-light">
+            <code>{{ generatedQuery }}</code>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Rest der Komponente bleibt unverändert -->
+    <div *ngIf="queryMode === 'custom'" class="feature-container mb-3">
+      <div class="mb-3">
+        <label for="custom-query" class="form-label">Eigene Abfrage:</label>
+        <textarea id="custom-query" class="form-control" [(ngModel)]="customQuery" rows="4" placeholder="Geben Sie hier Ihre Overpass-Abfrage ein"></textarea>
+      </div>
+    </div>
+    
+    <!-- Entferne den OpenAI-Block komplett -->
+    
+    <div *ngIf="queryMode === 'deepseek'" class="feature-container mb-3">
+      <div class="mb-3">
+        <label for="deepseek-question" class="form-label">Frage eingeben:</label>
+        <input type="text" id="deepseek-question" class="form-control" [(ngModel)]="deepseekQuestion" placeholder="z.B. 'Zeige alle Flüsse in Bayern'" />
+      </div>
+    </div>
+    
+    <div class="d-grid gap-2">
+      <button class="btn btn-primary" (click)="executeQuery()">
+        <i class="bi bi-search me-2"></i>Abfrage ausführen
+      </button>
+    </div>
+    
+    <div *ngIf="isLoading" class="alert alert-info mt-3">
+      <i class="bi bi-hourglass-split me-2"></i>Lade Daten...
+    </div>
+    
+    <div *ngIf="error" class="alert alert-danger mt-3">
+      <i class="bi bi-exclamation-triangle me-2"></i>{{ error }}
+    </div>
+    
+    <div *ngIf="result" class="mt-3">
+      <div class="d-grid gap-2 mb-3">
+        <button class="btn btn-success" (click)="displayOnMap()">
+          <i class="bi bi-map me-2"></i>Auf Karte anzeigen
+        </button>
+        
+        <div class="btn-group" role="group" aria-label="Datenaktionen">
+          <button class="btn btn-primary" (click)="downloadGeoJSON()" title="GeoJSON herunterladen">
+            <i class="bi bi-download me-2"></i>Daten herunterladen
+          </button>
+          
+          <button class="btn btn-danger" (click)="clearMapData()" title="Daten von der Karte entfernen">
+            <i class="bi bi-trash me-2"></i>Daten entfernen
+          </button>
+        </div>
+      </div>
+      <div class="geojson-output-container">
+        <pre>{{ result | json }}</pre>
+      </div>
+    </div>
+  </div>

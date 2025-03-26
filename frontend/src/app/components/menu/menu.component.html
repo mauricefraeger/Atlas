@@ -1,0 +1,129 @@
+<div #menuWrapper class="menu-wrapper">
+    <div class="menu">
+        <div class="{{logo_1 && logo_2 ? 'menu-footer' : ''}}">
+            <div class="accordion" id="accordionSidebar">
+                <app-design></app-design>
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="headingLayers">
+                        <button class="outer accordion-button collapsed fs-6" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#collapseLayers" aria-expanded="false" aria-controls="collapseLayers">
+                            <i class="bi bi-layers me-2 fs-5"></i>Layer
+                            <i class="bi bi-info-circle me-3 fs-5 info" role="tooltip" data-bs-toggle="tooltip" 
+                               data-bs-placement="right" title="Hier kann die Sichtbarkeit, Farbe und Transparenz der einzelnen Layer eingestellt werden."></i>
+                        </button>
+                    </h2>
+                    <div id="collapseLayers" class="accordion-collapse collapse" aria-labelledby="headingLayers"
+                        data-bs-parent="#accordionSidebar">
+                        <div class="accordion-body ps-3">
+                            <div class="accordion layer-container" id="accordionLayerGroups">
+                                <div *ngIf="!this.mapService.activeBasemap?.useMetaData">
+                                    <app-layer-editor></app-layer-editor>
+                                </div>
+                                <div *ngIf="this.mapService.activeBasemap?.useMetaData">
+                                    <app-group-editor></app-group-editor>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <app-controls></app-controls>
+                <app-printing></app-printing>
+                <app-sharing></app-sharing>
+                <app-download></app-download>
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="headingMining">
+                        <button class="outer accordion-button collapsed fs-6" type="button" data-bs-toggle="collapse"
+                            data-bs-target="#collapseMining" aria-expanded="false" aria-controls="collapseMining">
+                            <i class="bi bi-minecart-loaded me-2 fs-5"></i> Mining Mapillary (StreetView Data)
+                            <i class="bi bi-info-circle me-3 fs-5 info" role="tooltip" data-bs-toggle="tooltip" 
+                               data-bs-placement="right" title="Hier können Objekte aus Mapillary extrahiert werden."></i>
+                        </button>
+                    </h2>
+                    <div id="collapseMining" class="accordion-collapse collapse" aria-labelledby="headingMining"
+                        data-bs-parent="#accordionSidebar">
+                        <div class="accordion-body">
+                            <app-mining></app-mining>
+                            <div class="button-container">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="headingSmartRouting">
+                        <button class="outer accordion-button collapsed fs-6" type="button" 
+                                data-bs-toggle="collapse"
+                                data-bs-target="#collapseSmartRouting" 
+                                aria-expanded="false" 
+                                aria-controls="collapseSmartRouting">
+                            <i class="bi bi-signpost-2 me-2 fs-5"></i>Smart Routing
+                            <i class="bi bi-info-circle me-3 fs-5 info" 
+                               role="tooltip" 
+                               data-bs-toggle="tooltip" 
+                               data-bs-placement="right" 
+                               title="Military Routing Planner"></i>
+                        </button>  
+                    </h2>
+                    <div id="collapseSmartRouting" 
+                         class="accordion-collapse collapse" 
+                         aria-labelledby="headingSmartRouting"
+                         data-bs-parent="#accordionSidebar">
+                        <div class="accordion-body">
+                            <div class="layer-controls">
+                                <h4>Anzeige der Beschränkungen</h4>
+                                <div class="feature-item">
+                                  <input type="checkbox" 
+                                         id="height-toggle" 
+                                         [(ngModel)]="layerVisibility.height"
+                                         (change)="toggleLayerVisibility('height')">
+                                  <label for="height-toggle">Höhenbeschränkungen</label>
+                                </div>
+                                <div class="feature-item">
+                                  <input type="checkbox" 
+                                         id="weight-toggle" 
+                                         [(ngModel)]="layerVisibility.weight"
+                                         (change)="toggleLayerVisibility('weight')">
+                                  <label for="weight-toggle">Gewichtsbeschränkungen</label>
+                                </div>
+                                <div class="feature-item">
+                                  <input type="checkbox" 
+                                         id="width-toggle" 
+                                         [(ngModel)]="layerVisibility.width"
+                                         (change)="toggleLayerVisibility('width')">
+                                  <label for="width-toggle">Breitenbeschränkungen</label>
+                                </div>
+                              </div>
+                            <app-smartrouting></app-smartrouting>
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <h2 class="accordion-header" id="headingOverpass">
+                        <button class="outer accordion-button collapsed fs-6" type="button" 
+                                data-bs-toggle="collapse"
+                                data-bs-target="#collapseOverpass" 
+                                aria-expanded="false" 
+                                aria-controls="collapseOverpass">
+                            <i class="bi bi-terminal me-2 fs-5"></i> Mining OpenStreetMap
+                            <i class="bi bi-info-circle me-3 fs-5 info" 
+                               role="tooltip" 
+                               data-bs-toggle="tooltip" 
+                               data-bs-placement="right" 
+                               title="Standardisierte Abfragen für die Overpass API."></i>
+                        </button>
+                    </h2>
+                    <div id="collapseOverpass" class="accordion-collapse collapse" aria-labelledby="headingOverpass" data-bs-parent="#accordionSidebar">
+                        <div class="accordion-body">
+                            <app-overpass-query></app-overpass-query>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="print-overlay d-flex align-items-center justify-content-center" style="visibility: hidden;">
+        <div class="spinner-border text-light" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    </div>
+</div>
