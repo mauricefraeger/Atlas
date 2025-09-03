@@ -55,3 +55,9 @@ Archiv.zip
 # Large assets and backups
 /backup/
 /archives/
+
+# Environment files with secrets
+/src/environments/environment.local.ts
+.env
+.env.local
+.env.*.local
