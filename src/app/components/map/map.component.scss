@@ -1,0 +1,551 @@
+// Base mixins and placeholders
+@mixin dark-theme {
+  background: #2d2d2d;
+  color: #d4d4d4;
+}
+
+%flex-center {
+  display: flex;
+  align-items: center;
+}
+
+%dark-container {
+  @include dark-theme;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+%input-base {
+  background: none;
+  border: none;
+  color: #fff;
+  padding: 8px;
+  &::placeholder { color: #888; }
+  &:focus { outline: none; }
+}
+
+%button-base {
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 8px;
+  transition: .2s;
+  &:hover { background: #404040; }
+}
+
+// Core styles
+#map {
+  width: 100vw !important;
+  height: 100vh !important;
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  z-index: 0 !important;
+}
+
+// Search box
+.search-box {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  width: 400px;
+  z-index: 1000;
+
+  .search-container {
+    @extend %dark-container;
+    overflow: hidden;
+
+    .search-input-wrapper {
+      @extend %flex-center;
+      padding: 8px 16px;
+
+      .search-icon, .directions-button {
+        @extend %button-base;
+      }
+
+      input {
+        @extend %input-base;
+        flex: 1;
+        font-size: 16px;
+      }
+    }
+
+    .routing-wrapper {
+      padding: 16px;
+      position: relative;
+
+      .routing-header {
+        @extend %flex-center;
+        justify-content: space-between;
+        padding: 12px;
+        border-bottom: 1px solid #404040;
+
+        .back-button {
+          @extend %button-base;
+          font-size: 20px;
+          padding: 4px 12px;
+          border-radius: 50%;
+          margin-right: 8px;
+          
+          &:hover {
+            background: #404040;
+          }
+        }
+
+        .transport-modes {
+          display: flex;
+          gap: 8px;
+          margin: 0 auto;
+
+          button {
+            @extend %button-base;
+            border-radius: 20px;
+            padding: 8px 16px;
+
+            &.active {
+              background: #404040;
+              color: #fff;
+            }
+          }
+        }
+      }
+
+      .routing-inputs {
+        padding: 16px;
+
+        .input-group {
+          @extend %flex-center;
+          margin-bottom: 12px;
+
+          .dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            @extend %flex-center;
+            justify-content: center;
+            margin-right: 12px;
+            font-weight: bold;
+            color: white;
+
+            &.start { background: #1976d2; }
+            &.end { background: #388e3c; }
+          }
+
+          input {
+            @extend %input-base;
+            flex: 1;
+            background: #404040;
+            border-radius: 4px;
+            font-size: 14px;
+
+            &:focus { background: #4a4a4a; }
+          }
+        }
+      }
+    }
+  }
+}
+
+// Route details
+.route-details {
+  @extend %dark-container;
+  position: absolute;
+  top: 90px;
+  right: 20px;
+  width: 400px;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 16px;
+
+  .route-summary {
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #404040;
+
+    .summary-main {
+      @extend %flex-center;
+      gap: 12px;
+      margin-bottom: 8px;
+
+      .duration {
+        font-size: 24px;
+        font-weight: 500;
+      }
+
+      .distance, .route-via {
+        color: #888;
+        font-size: 14px;
+      }
+    }
+  }
+
+  .route-steps {
+    .step {
+      @extend %flex-center;
+      padding: 12px 0;
+      border-bottom: 1px solid #404040;
+
+      &.start-point, &.end-point {
+        background: rgba(255,255,255,0.05);
+        padding: 12px;
+        border-radius: 4px;
+        margin: 8px 0;
+      }
+
+      .step-content {
+        display: flex;
+        width: 100%;
+      }
+
+      .step-icon {
+        margin-right: 12px;
+        color: #1976d2;
+        min-width: 24px;
+        text-align: center;
+        font-size: 18px;
+      }
+
+      .step-details {
+        flex: 1;
+
+        .step-instruction {
+          display: block;
+          margin-bottom: 4px;
+          color: #fff;
+        }
+
+        .step-info {
+          display: flex;
+          gap: 12px;
+          margin-bottom: 4px;
+          
+          .step-distance, .step-duration {
+            color: #888;
+            font-size: 12px;
+          }
+        }
+
+        .street-name {
+          display: block;
+          color: #4285F4;
+          font-size: 13px;
+          margin-top: 2px;
+        }
+      }
+    }
+  }
+
+  .close-route-button {
+    @extend %button-base;
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    border-radius: 50%;
+  }
+}
+
+// Suggestions
+.suggestions-container {
+  @extend %dark-container;
+  margin-top: 8px;
+
+  .suggestion-item {
+    @extend %flex-center;
+    padding: 12px 16px;
+    cursor: pointer;
+
+    &:hover { background: #404040; }
+    
+    .suggestion-icon {
+      margin-right: 12px;
+      color: #888;
+    }
+    
+    .suggestion-text { flex: 1; }
+  }
+}
+
+// Styles for GeoJSON feature popups
+::ng-deep .maplibregl-popup-content {
+  .feature-info {
+    max-width: 280px;
+    
+    h4 {
+      margin: 0 0 10px 0;
+      color: #333;
+      font-size: 16px;
+      border-bottom: 1px solid #e0e0e0;
+      padding-bottom: 5px;
+    }
+    
+    .info-row {
+      margin: 5px 0;
+      font-size: 13px;
+      
+      strong {
+        color: #555;
+        display: inline-block;
+        min-width: 80px;
+      }
+    }
+  }
+}
+
+// Make sure popups are visible above other elements
+::ng-deep .maplibregl-popup {
+  z-index: 1001;
+}
+
+// Move map controls down from top-right corner
+::ng-deep .maplibregl-ctrl-top-right {
+  top: 80px !important; // Adjust this value to move controls down
+  right: 20px;
+}
+
+// Optional: Adjust spacing between control groups
+::ng-deep .maplibregl-ctrl-top-right .maplibregl-ctrl {
+  margin-bottom: 10px;
+}
+
+// Dark mode styling for map controls
+::ng-deep .maplibregl-ctrl-group {
+  background: #2d2d2d !important;
+  border: 1px solid #404040 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3) !important;
+}
+
+::ng-deep .maplibregl-ctrl button {
+  background: #2d2d2d !important;
+  color: #d4d4d4 !important;
+  border: none !important;
+  transition: all 0.2s ease !important;
+  
+  // Force all child elements to inherit color
+  * {
+    color: inherit !important;
+    fill: currentColor !important;
+    stroke: currentColor !important;
+  }
+  
+  &:hover {
+    background: #404040 !important;
+    color: #fff !important;
+  }
+  
+  &:focus {
+    outline: none !important;
+    box-shadow: 0 0 0 2px rgba(66, 133, 244, 0.3) !important;
+  }
+  
+  &.active {
+    background: #4285F4 !important;
+    color: #fff !important;
+  }
+}
+
+// Specific styling for navigation control icons
+::ng-deep .maplibregl-ctrl-zoom-in,
+::ng-deep .maplibregl-ctrl-zoom-out,
+::ng-deep .maplibregl-ctrl-compass {
+  background: #2d2d2d !important;
+  color: #d4d4d4 !important;
+  
+  &:hover {
+    background: #404040 !important;
+    color: #fff !important;
+  }
+  
+  // Make sure the SVG icons are visible
+  &::after {
+    color: #d4d4d4 !important;
+    filter: invert(1) !important;
+  }
+  
+  &:hover::after {
+    color: #fff !important;
+    filter: invert(1) !important;
+  }
+}
+
+// Additional styling for zoom control icons specifically
+::ng-deep .maplibregl-ctrl-zoom-in {
+  &::after {
+    content: '+' !important;
+    font-size: 18px !important;
+    font-weight: bold !important;
+    color: #d4d4d4 !important;
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+  }
+  
+  &:hover::after {
+    color: #fff !important;
+  }
+}
+
+::ng-deep .maplibregl-ctrl-zoom-out {
+  &::after {
+    content: '−' !important;
+    font-size: 18px !important;
+    font-weight: bold !important;
+    color: #d4d4d4 !important;
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    transform: translate(-50%, -50%) !important;
+  }
+  
+  &:hover::after {
+    color: #fff !important;
+  }
+}
+
+// Hide the original SVG icons if they're still showing
+::ng-deep .maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon,
+::ng-deep .maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon {
+  display: none !important;
+}
+
+::ng-deep .zoom-level-text {
+  color: #d4d4d4 !important;
+}
+
+// Dark mode for zoom level control
+::ng-deep .maplibregl-ctrl-group .zoom-level-text,
+::ng-deep .maplibregl-ctrl-group div {
+  color: #d4d4d4 !important;
+  background: #2d2d2d !important;
+}
+
+// Force zoom level text color
+::ng-deep .maplibregl-ctrl-top-left .maplibregl-ctrl-group div {
+  color: #d4d4d4 !important;
+  font-weight: bold !important;
+}
+
+// Map Controls (neue Styles)
+.map-controls-container {
+  position: absolute;
+  top: 80px;
+  right: 20px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.control-group {
+  background: #2d2d2d;
+  border: 1px solid #404040;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  
+  &.navigation-controls {
+    display: flex;
+    flex-direction: column;
+  }
+  
+  &.terrain-controls {
+    display: flex;
+  }
+  
+  &.zoom-level-display {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
+
+.control-btn {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: #2d2d2d;
+  color: #d4d4d4;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  border-bottom: 1px solid #404040;
+  
+  &:last-child {
+    border-bottom: none;
+  }
+  
+  &:hover {
+    background: #404040;
+    color: #fff;
+  }
+  
+  &:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px rgba(66, 133, 244, 0.3);
+  }
+  
+  &.active {
+    background: #4285F4;
+    color: #fff;
+    
+    &:hover {
+      background: #5a95f5;
+    }
+  }
+  
+  svg {
+    fill: currentColor;
+    stroke: currentColor;
+  }
+}
+
+.zoom-level-text {
+  font-size: 14px;
+  color: #d4d4d4;
+  font-weight: bold;
+  text-align: center;
+  font-family: Arial, sans-serif;
+  padding: 8px;
+}
+
+// Responsive adjustments
+@media (max-width: 768px) {
+  .map-controls-container {
+    top: 70px;
+    right: 15px;
+    
+    .control-btn {
+      width: 36px;
+      height: 36px;
+      
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+    }
+  }
+  
+  .zoom-level-text {
+    font-size: 12px;
+  }
+}
+
+// Verstecken Sie alle MapLibre Controls außer Scale
+::ng-deep .maplibregl-ctrl-top-right .maplibregl-ctrl:not(.maplibregl-ctrl-scale) {
+  display: none !important;
+}
+
+::ng-deep .maplibregl-ctrl-bottom-right .maplibregl-ctrl:not(.maplibregl-ctrl-scale) {
+  display: none !important;
+}
+
+// Falls Sie auch Attribution verstecken möchten:
+::ng-deep .maplibregl-ctrl-attrib {
+  display: none !important;
+}

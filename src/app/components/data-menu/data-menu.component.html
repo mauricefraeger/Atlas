@@ -1,0 +1,276 @@
+<div class="data-menu-container">
+  <h5><i class="bi bi-database me-2"></i>Daten-Menü</h5>
+  
+  <!-- BASISDATEN SEKTION - Ersetzt die alte Layer-Editor Implementation -->
+  <div class="base-data-section mt-3">
+    <h6 class="text-light"><i class="bi bi-layers-half me-2"></i>Basisdaten</h6>
+    
+    <!-- Zeige Message wenn keine LayerGroups vorhanden -->
+    <div *ngIf="!mapService.layerGroups || mapService.layerGroups.length === 0" 
+         class="text-muted small mb-3">
+      <i class="bi bi-info-circle me-1"></i>Keine Basisdaten-Layer verfügbar
+    </div>
+    
+    <!-- Layer Groups von der aktiven Basemap -->
+    <div *ngFor="let group of mapService.layerGroups; trackBy: trackByGroupId" 
+         class="layer-group border rounded mb-2">
+      <!-- Group Header mit Toggle -->
+      <div class="d-flex align-items-center p-2">
+        <div class="form-check form-switch me-2">
+          <input class="form-check-input" 
+                 type="checkbox" 
+                 [checked]="group.visible"
+                 (change)="toggleGroup(group)"
+                 [disabled]="!mapService.map">
+        </div>
+        
+        <button class="accordion-button collapsed py-0 ps-0 flex-grow-1" 
+                type="button" 
+                data-bs-toggle="collapse"
+                [attr.data-bs-target]="'#collapse-group-' + group.uuid" 
+                aria-expanded="false"
+                [attr.aria-controls]="'collapse-group-' + group.uuid">
+          <div class="flex-grow-1">
+            <h6 class="mb-0 text-light">
+              <i class="bi bi-map me-2"></i>{{ group.name }}
+            </h6>
+            <small class="text-muted d-block">
+              {{ group.layers.length || 0 }} Layer verfügbar
+            </small>
+          </div>
+        </button>
+      </div>
+
+      <!-- Collapsible Group Content -->
+      <div [id]="'collapse-group-' + group.uuid" 
+           class="accordion-collapse collapse"
+           [attr.aria-labelledby]="'heading-group-' + group.uuid">
+        <div class="accordion-body" style="padding: 0.75rem 1rem;">
+          
+          <!-- Individual Layers -->
+          <div *ngFor="let layer of group.layers; trackBy: trackByLayerId" 
+               class="layer-item mb-2">
+            <div class="d-flex align-items-center justify-content-between">
+              <div class="d-flex align-items-center flex-grow-1">
+                <div class="form-check form-switch me-2">
+                  <input class="form-check-input" 
+                         type="checkbox" 
+                         [checked]="layer.visible"
+                         (change)="toggleLayer(group, layer)"
+                         [disabled]="!mapService.map">
+                </div>
+                
+                <!-- Layer-Icon basierend auf Typ -->
+                <i class="me-2" [ngClass]="getLayerIcon(layer)"></i>
+                
+                <!-- Farb-Indikator (nur für Nicht-Raster Layer) -->
+                <div class="layer-color-indicator me-2" 
+                     [style.background-color]="layer.color"
+                     *ngIf="layer.maplibreLayer && layer.maplibreLayer.type !== 'raster'"></div>
+                
+                <span class="text-light">{{ layer.name }}</span>
+              </div>
+              
+              <!-- Layer-Typ Badge -->
+              <span class="badge bg-secondary ms-2" 
+                    *ngIf="layer.maplibreLayer && layer.maplibreLayer.type">
+                {{ getLayerTypeName(layer.maplibreLayer.type) }}
+              </span>
+            </div>
+            
+            <!-- Layer Styling Controls (wenn Layer sichtbar) -->
+            <div *ngIf="layer.visible" class="layer-styling mt-2 ps-4">
+              <!-- Farbe (nur für Nicht-Raster Layer) -->
+              <div class="d-flex align-items-center pb-1" 
+                   *ngIf="layer.maplibreLayer && layer.maplibreLayer.type !== 'raster'">
+                <label class="form-check-label pe-2 text-light small">Farbe</label>
+                <input type="color" 
+                       class="form-control form-control-color form-control-sm"
+                       [value]="layer.color || '#3388ff'"
+                       (input)="changeLayerColor(layer, $event)"
+                       [disabled]="!mapService.map">
+              </div>
+              
+              <!-- Transparenz -->
+              <div class="d-flex align-items-center justify-content-between pb-1">
+                <label class="form-check-label text-light small">Transparenz</label>
+                <input type="range" 
+                       class="form-range px-2" 
+                       min="0" 
+                       max="1"
+                       step="0.1" 
+                       [value]="layer.opacity || 1"
+                       (input)="changeLayerOpacity(layer, $event)"
+                       [disabled]="!mapService.map"
+                       style="width: 80px;">
+                <div class="text-light small" style="width: 2rem;">
+                  {{ (layer.opacity || 1) | number:'1.1-1' }}
+                </div>
+              </div>
+              
+              <!-- 3D-Effekt (falls verfügbar) -->
+              <div class="d-flex align-items-center" *ngIf="layer.has3D">
+                <label class="form-check-label pe-2 text-light small">3D-Effekt</label>
+                <input type="checkbox" 
+                       class="form-check-input"
+                       [checked]="!layer.threeDimOff"
+                       (change)="changeLayer3D(layer)"
+                       [disabled]="!mapService.map">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BENUTZERDEFINIERTE DATEN SEKTION -->
+  <div class="user-updates-section mt-3">
+    <h6 class="text-light"><i class="bi bi-person-check me-2"></i>Benutzerdefinierte Daten</h6>
+    
+    <div *ngIf="userUpdates.length === 0" class="text-muted small mb-3">
+      <i class="bi bi-info-circle me-1"></i>Keine gespeicherten Datensätze vorhanden
+    </div>
+
+    <!-- User Updates bleiben unverändert -->
+    <div *ngFor="let update of userUpdates; trackBy: trackByUpdateId" 
+         class="update-item border rounded mb-2">
+      <!-- Header mit Toggle and Accordion -->
+      <div class="d-flex align-items-center p-2">
+        <div class="form-check form-switch me-2">
+          <input class="form-check-input" 
+                 type="checkbox" 
+                 [checked]="isLayerVisible(update.id)"
+                 (change)="toggleLayerVisibility(update.id)">
+        </div>
+        
+        <button class="accordion-button collapsed py-0 ps-0 flex-grow-1" 
+                type="button" 
+                data-bs-toggle="collapse"
+                [attr.data-bs-target]="'#collapse-' + update.id" 
+                aria-expanded="false"
+                [attr.aria-controls]="'collapse-' + update.id">
+          <div class="flex-grow-1">
+            <h6 class="mb-0 text-light">
+              <i class="bi bi-layers me-2"></i>
+              <span *ngIf="!isEditingName(update.id)">{{ update.name }}</span>
+              <input *ngIf="isEditingName(update.id)" 
+                     type="text" 
+                     class="form-control form-control-sm d-inline-block" 
+                     style="width: auto; min-width: 200px;"
+                     [(ngModel)]="editingNameValue"
+                     (keyup.enter)="saveLayerName(update.id)"
+                     (keyup.escape)="cancelEditName()"
+                     (click)="$event.stopPropagation()"
+                     #nameInput>
+            </h6>
+            <small class="text-muted d-block">
+              <i class="bi bi-clock me-1"></i>{{ update.timestamp | date:'dd.MM.yyyy HH:mm' }}
+            </small>
+          </div>
+        </button>
+        
+        <!-- Action Buttons -->
+        <div class="btn-group ms-2">
+          <button *ngIf="!isEditingName(update.id)"
+                  class="btn btn-outline-warning btn-sm" 
+                  (click)="startEditName(update); $event.stopPropagation();" 
+                  title="Name bearbeiten">
+            <i class="bi bi-pencil"></i>
+          </button>
+          
+          <button *ngIf="isEditingName(update.id)"
+                  class="btn btn-outline-success btn-sm" 
+                  (click)="saveLayerName(update.id); $event.stopPropagation();" 
+                  title="Name speichern">
+            <i class="bi bi-check"></i>
+          </button>
+          
+          <button *ngIf="isEditingName(update.id)"
+                  class="btn btn-outline-secondary btn-sm" 
+                  (click)="cancelEditName(); $event.stopPropagation();" 
+                  title="Abbrechen">
+            <i class="bi bi-x"></i>
+          </button>
+          
+          <button class="btn btn-outline-success btn-sm" 
+                  (click)="downloadUpdate(update); $event.stopPropagation();" 
+                  title="Als GeoJSON herunterladen">
+            <i class="bi bi-download"></i>
+          </button>
+          
+          <button class="btn btn-outline-danger btn-sm" 
+                  (click)="removeUpdate(update.id); $event.stopPropagation();" 
+                  title="Datensatz löschen">
+            <i class="bi bi-trash"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Collapsible Content mit Layer-Styling -->
+      <div [id]="'collapse-' + update.id" 
+           class="accordion-collapse collapse"
+           [attr.aria-labelledby]="'heading-' + update.id">
+        <div class="accordion-body" style="padding: 0.75rem 1rem;">
+          
+          <!-- Info Section -->
+          <div class="mb-3">
+            <div *ngIf="update.query" class="small text-muted mb-1" 
+                 style="max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+              <i class="bi bi-search me-1"></i>{{ update.query }}
+            </div>
+            <div class="small text-success">
+              <i class="bi bi-geo-alt me-1"></i>{{ getFeatureCount(update.data) }} Objekte
+            </div>
+          </div>
+
+          <!-- Layer Styling Controls -->
+          <div class="layer-controls">
+            <h6 class="text-light mb-2">
+              <i class="bi bi-palette me-2"></i>Layer-Styling
+            </h6>
+            
+            <!-- Farbe (nur für Nicht-Raster Layer) -->
+            <div class="d-flex align-items-center pb-2">
+              <label class="form-check-label pe-3 text-light">Farbe</label>
+              <input (input)="changeUserLayerColor(update.id, $event)" 
+                     type="color" 
+                     class="form-control form-control-color"
+                     [value]="getUserLayerColor(update.id)">
+            </div>
+            
+            <!-- Transparenz -->
+            <div class="d-flex align-items-center justify-content-between pb-2">
+              <label class="form-check-label text-light">Transparenz</label>
+              <input (input)="changeUserLayerOpacity(update.id, $event)" 
+                     type="range" 
+                     class="form-range px-3" 
+                     min="0" 
+                     max="1"
+                     step="0.1" 
+                     [value]="getUserLayerOpacity(update.id)">
+              <div class="text-light" style="width: 3rem;">{{ getUserLayerOpacity(update.id) }}</div>
+            </div>
+
+            <!-- 3D-Effekt (falls verfügbar) -->
+            <div class="d-flex align-items-center" *ngIf="layerHas3D(update.id)">
+              <label class="form-check-label pe-3 text-light">3D-Effekt ausschalten</label>
+              <input (input)="changeUserLayer3D(update.id)" 
+                     type="checkbox" 
+                     class="form-check-input"
+                     [checked]="getLayer3DState(update.id)">
+            </div>
+
+            <!-- Auf Karte zentrieren Button -->
+            <div class="mt-3">
+              <button class="btn btn-outline-primary btn-sm w-100" 
+                      (click)="showOnMap(update)">
+                <i class="bi bi-map me-2"></i>Auf Karte zentrieren
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

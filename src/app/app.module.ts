@@ -1,0 +1,53 @@
+import { NgModule } from '@angular/core';
+import { BrowserModule } from '@angular/platform-browser';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { AppComponent } from './app.component';
+import { NavigationComponent } from './components/navigation/navigation.component';
+import { MenuComponent } from './components/menu/menu.component';
+import { MapComponent } from './components/map/map.component';
+import { DesignComponent } from './components/design/design.component';
+import { ControlsComponent } from './components/controls/controls.component';
+import { PrintingComponent } from './components/printing/printing.component';
+import { ColorsComponent } from './components/colors/colors.component';
+import { GroupEditorComponent } from './components/group-editor/group-editor.component';
+import { LayerEditorComponent } from './components/layer-editor/layer-editor.component';
+import { FooterComponent } from './components/footer/footer.component';
+import { RoutingComponent } from './components/routing/routing.component';
+import { MiningComponent } from './components/mining/mining.component';
+import { AppRoutingModule } from './components/routing/app-routing.module';
+import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { CommonModule } from '@angular/common';
+import { DataMenuComponent } from './components/data-menu/data-menu.component';
+import { ChatPanelComponent } from './components/chat-panel/chat-panel.component';
+
+@NgModule({
+  declarations: [
+    AppComponent,
+    NavigationComponent,
+    MenuComponent, 
+    MapComponent,
+    DesignComponent,
+    ControlsComponent,
+    PrintingComponent,
+    ColorsComponent,
+    GroupEditorComponent,
+    LayerEditorComponent,
+    FooterComponent,
+    RoutingComponent,
+    MiningComponent,
+    DataMenuComponent,
+    ChatPanelComponent
+  ],
+  imports: [
+    BrowserModule,
+    FormsModule,
+    ReactiveFormsModule,
+    CommonModule,
+    AppRoutingModule
+  ],
+  providers: [
+    provideHttpClient(withInterceptorsFromDi()),
+  ],
+  bootstrap: [AppComponent]
+})
+export class AppModule {}

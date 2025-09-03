@@ -1,0 +1,204 @@
+<div id="map" #map></div>
+
+<!-- Search Control (bleibt unverändert) -->
+<div class="search-control" [class.expanded]="isRoutingMode">
+  <div style="flex-grow: 1;">
+    <div class="search-box" [class.expanded]="isRoutingMode">
+      <div class="search-container">
+        <!-- Simple Search Mode -->
+        <div class="search-input-wrapper" *ngIf="!isRoutingMode">
+          <button class="search-icon">🔍</button>
+          <input type="text" 
+                 placeholder="Suche auf der Karte" 
+                 (input)="onSearchInput($event)" 
+                 [(ngModel)]="searchAddress" 
+                 (keyup.enter)="onSearchEnter()" />
+          <button class="directions-button" (click)="toggleRoutingMode()">
+            <span>🚗</span>
+          </button>
+        </div>
+
+        <!-- Routing Mode -->
+        <div class="routing-wrapper" *ngIf="isRoutingMode">
+          <div class="routing-header">
+            <div class="transport-modes">
+              <button [class.active]="selectedMode === 'driving'" (click)="setTransportMode('driving')">
+                🚗
+              </button>
+              <button [class.active]="selectedMode === 'cycling'" (click)="setTransportMode('cycling')">
+                🚲
+              </button>
+              <button [class.active]="selectedMode === 'walking'" (click)="setTransportMode('walking')">
+                🚶
+              </button>
+            </div>
+          </div>
+
+          <div class="routing-inputs">
+            <div class="input-group">
+              <span class="dot start">A</span>
+              <input type="text" 
+                     placeholder="Startpunkt" 
+                     [(ngModel)]="startAddress"
+                     (input)="onStartPointInput($event)"
+                     (focus)="showRecentStartPoints = true"/>
+              <button class="location-button" (click)="useCurrentLocation()">📍</button>
+            </div>
+            <div class="input-group">
+              <span class="dot end">B</span>
+              <input type="text" 
+                     placeholder="Ziel" 
+                     [(ngModel)]="endAddress"
+                     (input)="onEndPointInput($event)"
+                     (focus)="showRecentEndPoints = true"/>
+            </div>
+          </div>
+
+          <!-- Recent locations dropdown -->
+          <div class="recent-locations" *ngIf="showRecentStartPoints && recentStartPoints.length > 0">
+            <div class="recent-location" *ngFor="let point of recentStartPoints" (click)="selectRecentStartPoint(point)">
+              <span class="location-icon">📍</span>
+              <span class="location-name">{{ point.name }}</span>
+              <span class="location-time">{{ point.time | date:'shortTime' }}</span>
+            </div>
+          </div>
+
+          <div class="recent-locations" *ngIf="showRecentEndPoints && recentEndPoints.length > 0">
+            <div class="recent-location" *ngFor="let point of recentEndPoints" (click)="selectRecentEndPoint(point)">
+              <span class="location-icon">📍</span>
+              <span class="location-name">{{ point.name }}</span>
+              <span class="location-time">{{ point.time | date:'shortTime' }}</span>
+            </div>
+          </div>
+
+          <button class="route-button" (click)="calculateRouteAndShowDetails()" [disabled]="!canCalculateRoute()">
+            Route berechnen
+          </button>
+          <button class="close-button" (click)="toggleRoutingMode()">×</button>
+        </div>
+      </div>
+
+      <!-- Suggestions -->
+      <div class="suggestions-container" *ngIf="suggestions.length > 0 || startSuggestions.length > 0 || endSuggestions.length > 0">
+        <div class="suggestions-list">
+          <div class="suggestion-item" *ngFor="let suggestion of suggestions" (click)="selectSuggestion(suggestion)">
+            <span class="suggestion-icon">📍</span>
+            <span class="suggestion-text">{{ suggestion.display_name }}</span>
+          </div>
+          <div class="suggestion-item" *ngFor="let suggestion of startSuggestions" (click)="selectStartSuggestion(suggestion)">
+            <span class="suggestion-icon">A</span>
+            <span class="suggestion-text">{{ suggestion.display_name }}</span>
+          </div>
+          <div class="suggestion-item" *ngFor="let suggestion of endSuggestions" (click)="selectEndSuggestion(suggestion)">
+            <span class="suggestion-icon">B</span>
+            <span class="suggestion-text">{{ suggestion.display_name }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="control-buttons">
+    <button (click)="toggleSearchMode()" [class.active]="!isRoutingMode">🔍</button>
+    <button (click)="toggleRoutingMode()" [class.active]="isRoutingMode">🛣️</button>
+  </div>
+</div>
+
+<!-- Fügen Sie NUR die Controls Component hinzu - entfernen Sie alle anderen Map Controls -->
+<app-controls></app-controls>
+
+<!-- Restliche Elemente bleiben unverändert -->
+<div class="coordinates" *ngIf="coordinates">
+  {{ coordinates }}
+</div>
+
+<div class="route-info-box" 
+     *ngIf="showRouteInfo && currentRoute" 
+     [style.left.px]="routeInfoPosition.x"
+     [style.top.px]="routeInfoPosition.y">
+    <button class="close-button" (click)="showRouteInfo = false">×</button>
+    <div class="info-content">
+        <h3>Routeninformationen</h3>
+        <div class="info-row">
+            <span class="label">Fahrzeit:</span>
+            <span class="value">{{ getFormattedDuration() }}</span>
+        </div>
+        <div class="info-row">
+            <span class="label">Distanz:</span>
+            <span class="value">{{ getFormattedDistance() }}</span>
+        </div>
+        <div class="info-row">
+            <span class="label">Start:</span>
+            <span class="value">{{ startAddress }}</span>
+        </div>
+        <div class="info-row">
+            <span class="label">Ziel:</span>
+            <span class="value">{{ endAddress }}</span>
+        </div>
+    </div>
+</div>
+
+<div class="point-info-box" 
+     *ngIf="showPointInfo && selectedPointData" 
+     [style.left.px]="pointInfoPosition.x"
+     [style.top.px]="pointInfoPosition.y">
+    <button class="close-button" (click)="showPointInfo = false">×</button>
+    <div class="info-content">
+        <h3>Standortinformationen</h3>
+        <div class="info-row">
+            <span class="label">Adresse:</span>
+            <span class="value">{{ selectedPointData.address }}</span>
+        </div>
+        <div class="info-row">
+            <span class="label">Koordinaten:</span>
+            <span class="value">
+                {{ selectedPointData.coordinates.lat }}, {{ selectedPointData.coordinates.lng }}
+            </span>
+        </div>
+        <button class="navigate-button" (click)="navigateToPoint()">
+            Hierhin navigieren 🚗
+        </button>
+    </div>
+</div>
+
+<!-- Route details view -->
+<div class="route-details" *ngIf="currentRoute">
+  <button class="close-route-button" (click)="clearRoute()">×</button>
+  <div class="route-summary">
+    <div class="summary-main">
+      <span class="duration">{{ getFormattedDuration() }}</span>
+      <span class="distance">{{ getFormattedDistance() }}</span>
+    </div>
+    <div class="route-via">
+      <span class="street-name">{{ getMainStreets() }}</span>
+    </div>
+  </div>
+
+  <div class="route-steps">
+    <!-- Start point -->
+    <div class="step start-point">
+      <span class="step-icon">🏁</span>
+      <span class="step-instruction">Start: {{ startAddress }}</span>
+    </div>
+
+    <!-- Navigation steps -->
+    <div class="step" *ngFor="let step of currentRoute.legs[0].steps; let i = index">
+      <div class="step-content">
+        <span class="step-icon">{{ getStepIcon(step.maneuver.type) }}</span>
+        <div class="step-details">
+          <span class="step-instruction">{{ step.maneuver.instruction }}</span>
+          <div class="step-info">
+            <span class="step-distance">{{ formatStepDistance(step.distance) }}</span>
+            <span class="step-duration">{{ formatStepDuration(step.duration) }}</span>
+          </div>
+          <span class="street-name" *ngIf="step.name">{{ step.name }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- End point -->
+    <div class="step end-point">
+      <span class="step-icon">📍</span>
+      <span class="step-instruction">Ziel: {{ endAddress }}</span>
+    </div>
+  </div>
+</div>

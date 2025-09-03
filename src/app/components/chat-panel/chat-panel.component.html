@@ -1,0 +1,36 @@
+<div class="chat-panel-simple">
+  <!-- 1. Vereinfachte Nachrichtenliste -->
+  <div class="messages-container-simple" #messagesContainer>
+    <div *ngFor="let message of messages"
+         class="message-simple"
+         [ngClass]="{
+           'user': message.type === 'user',
+           'assistant': message.type === 'assistant'
+         }">
+      <div [innerHTML]="formatMessageContent(message.content)"></div>
+      
+      <!-- Button zum Anzeigen von Daten auf der Karte -->
+      <div *ngIf="message.hasMapData" class="map-action">
+        <button (click)="displayOnMap(message)">Auf Karte anzeigen</button>
+      </div>
+    </div>
+    <!-- Einfacher Ladeindikator -->
+    <div *ngIf="isLoading" class="message-simple assistant">
+      <p>...</p>
+    </div>
+  </div>
+
+  <!-- 2. Vereinfachter Eingabebereich -->
+  <div class="input-area-simple">
+    <textarea
+      [(ngModel)]="userInput"
+      (keydown)="onKeyDown($event)"
+      placeholder="Nachricht eingeben..."
+    ></textarea>
+    <button
+      (click)="sendMessage()"
+      [disabled]="isLoading">
+      Senden
+    </button>
+  </div>
+</div>

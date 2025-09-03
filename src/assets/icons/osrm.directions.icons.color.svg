@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+  <symbol id="turn-left" viewBox="0 0 24 24">
+    <!-- Symbol für Linksabbiegen -->
+    <path d="M12 2L10.59 3.41 16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="turn-right" viewBox="0 0 24 24">
+    <!-- Symbol für Rechtsabbiegen -->
+    <path d="M12 2l1.41 1.41L7.83 9H20v2H7.83l5.58 5.59L12 18l-8-8z"/>
+  </symbol>
+  <symbol id="straight" viewBox="0 0 24 24">
+    <!-- Symbol für Geradeaus -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="uturn" viewBox="0 0 24 24">
+    <!-- Symbol für U-Turn -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="merge" viewBox="0 0 24 24">
+    <!-- Symbol für Merge -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="ramp" viewBox="0 0 24 24">
+    <!-- Symbol für Ramp -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="fork" viewBox="0 0 24 24">
+    <!-- Symbol für Fork -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="end-of-road" viewBox="0 0 24 24">
+    <!-- Symbol für End of Road -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="on-ramp" viewBox="0 0 24 24">
+    <!-- Symbol für On Ramp -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="off-ramp" viewBox="0 0 24 24">
+    <!-- Symbol für Off Ramp -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="roundabout" viewBox="0 0 24 24">
+    <!-- Symbol für Roundabout -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="roundabout-exit" viewBox="0 0 24 24">
+    <!-- Symbol für Roundabout Exit -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="exit" viewBox="0 0 24 24">
+    <!-- Symbol für Exit -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="continue" viewBox="0 0 24 24">
+    <!-- Symbol für Continue -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="depart" viewBox="0 0 24 24">
+    <!-- Symbol für Depart -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <symbol id="arrive" viewBox="0 0 24 24">
+    <!-- Symbol für Arrive -->
+    <path d="M12 2l-1.41 1.41L16.17 9H4v2h12.17l-5.58 5.59L12 18l8-8z"/>
+  </symbol>
+  <!-- Weitere Symbole -->
+</svg>

@@ -1,0 +1,110 @@
+@import "src/accordionfix.scss";
+
+.map-controls-container {
+  position: absolute;
+  top: 80px;
+  right: 20px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.control-group {
+  background: #2d2d2d;
+  border: 1px solid #404040;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+  
+  &.navigation-controls {
+    display: flex;
+    flex-direction: column;
+  }
+  
+  &.terrain-controls {
+    display: flex;
+  }
+  
+  &.zoom-level-display {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
+
+.control-btn {
+  width: 40px;
+  height: 40px;
+  border: none;
+  background: #2d2d2d;
+  color: #d4d4d4;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  border-bottom: 1px solid #404040;
+  
+  &:last-child {
+    border-bottom: none;
+  }
+  
+  &:hover {
+    background: #404040;
+    color: #fff;
+  }
+  
+  &:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px rgba(66, 133, 244, 0.3);
+  }
+  
+  &.active {
+    background: #4285F4;
+    color: #fff;
+    
+    &:hover {
+      background: #5a95f5;
+    }
+  }
+  
+  svg {
+    fill: currentColor;
+    stroke: currentColor;
+  }
+}
+
+.zoom-level-text {
+  font-size: 14px;
+  color: #d4d4d4;
+  font-weight: bold;
+  text-align: center;
+  font-family: Arial, sans-serif;
+  padding: 8px;
+}
+
+// Responsive adjustments
+@media (max-width: 768px) {
+  .map-controls-container {
+    top: 70px;
+    right: 15px;
+    
+    .control-btn {
+      width: 36px;
+      height: 36px;
+      
+      svg {
+        width: 16px;
+        height: 16px;
+      }
+    }
+  }
+  
+  .zoom-level-text {
+    font-size: 12px;
+  }
+}
