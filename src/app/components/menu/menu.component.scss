@@ -110,6 +110,73 @@
   }
 }
 
+// Accordion Dark Mode Styles
+:host ::ng-deep .accordion-item {
+  border: 0 !important;
+  background-color: #3c3c3c !important;
+}
+
+:host ::ng-deep .accordion-item:first-of-type, 
+:host ::ng-deep .accordion-item:last-of-type {
+  border-radius: 0 !important;
+}
+
+:host ::ng-deep .accordion-button {
+  color: #d4d4d4 !important;
+  background-color: #2d2d2d !important;
+  transition: all 0.2s ease-in-out !important;
+  border: none !important;
+  
+  &:hover,
+  &:hover:not(.collapsed) {
+    background-color: #4a4a4a !important;
+    color: #d4d4d4 !important;
+  }
+  
+  &:focus {
+    box-shadow: none !important;
+    border: none !important;
+  }
+  
+  &::after {
+    border-color: #d4d4d4 !important;
+    color: #d4d4d4 !important;
+    filter: brightness(0) invert(1) !important;
+  }
+  
+  &:not(.collapsed) {
+    color: #007bff !important;
+    background-color: #3c3c3c !important;
+    box-shadow: none !important;
+    
+    &::after {
+      border-color: #007bff !important;
+      filter: brightness(0) saturate(100%) invert(29%) sepia(97%) saturate(1686%) hue-rotate(205deg) brightness(97%) contrast(101%) !important;
+    }
+    
+    &:hover {
+      background-color: #4a4a4a !important;
+      color: #007bff !important;
+    }
+  }
+  
+  &.collapsed {
+    color: #d4d4d4 !important;
+    background-color: #2d2d2d !important;
+    
+    &:hover {
+      background-color: #4a4a4a !important;
+      color: #d4d4d4 !important;
+    }
+  }
+}
+
+:host ::ng-deep .accordion-body {
+  background-color: #2d2d2d !important;
+  color: #d4d4d4 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
 .button-container {
   display: flex;
   gap: 10px;
