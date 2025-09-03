@@ -44,3 +44,14 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Archive files (too large for GitHub)
+*.zip
+*.rar
+*.7z
+*.tar.gz
+Archiv.zip
+
+# Large assets and backups
+/backup/
+/archives/
