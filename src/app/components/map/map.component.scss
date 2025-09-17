@@ -47,13 +47,16 @@
 .search-box {
   position: absolute;
   top: 20px;
-  right: 20px;
+  right: 140px; // weiter nach links, damit Control-Buttons rechts Platz haben
   width: 400px;
-  z-index: 1000;
+  /* höher setzen, damit routing-box / suggestions nicht von Controls überlagert werden */
+  z-index: 1010;
+  transition: right 180ms ease;
 
   .search-container {
     @extend %dark-container;
-    overflow: hidden;
+    /* overflow visible damit die absolute positioned routing.component nicht abgeschnitten wird */
+    overflow: visible;
 
     .search-input-wrapper {
       @extend %flex-center;
@@ -70,79 +73,7 @@
       }
     }
 
-    .routing-wrapper {
-      padding: 16px;
-      position: relative;
-
-      .routing-header {
-        @extend %flex-center;
-        justify-content: space-between;
-        padding: 12px;
-        border-bottom: 1px solid #404040;
-
-        .back-button {
-          @extend %button-base;
-          font-size: 20px;
-          padding: 4px 12px;
-          border-radius: 50%;
-          margin-right: 8px;
-          
-          &:hover {
-            background: #404040;
-          }
-        }
-
-        .transport-modes {
-          display: flex;
-          gap: 8px;
-          margin: 0 auto;
-
-          button {
-            @extend %button-base;
-            border-radius: 20px;
-            padding: 8px 16px;
-
-            &.active {
-              background: #404040;
-              color: #fff;
-            }
-          }
-        }
-      }
-
-      .routing-inputs {
-        padding: 16px;
-
-        .input-group {
-          @extend %flex-center;
-          margin-bottom: 12px;
-
-          .dot {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            @extend %flex-center;
-            justify-content: center;
-            margin-right: 12px;
-            font-weight: bold;
-            color: white;
-
-            &.start { background: #1976d2; }
-            &.end { background: #388e3c; }
-          }
-
-          input {
-            @extend %input-base;
-            flex: 1;
-            background: #404040;
-            border-radius: 4px;
-            font-size: 14px;
-
-            &:focus { background: #4a4a4a; }
-          }
-        }
-      }
-    }
+    // routing-wrapper entfernt — Styling wurde in routing.component.scss migriert
   }
 }
 
@@ -151,11 +82,13 @@
   @extend %dark-container;
   position: absolute;
   top: 90px;
-  right: 20px;
+  /* gleicher offset wie die Suchbox */
+  right: 140px;
   width: 400px;
   max-height: 70vh;
   overflow-y: auto;
   padding: 16px;
+  z-index: 1002; // <-- neu
 
   .route-summary {
     margin-bottom: 20px;
@@ -548,4 +481,75 @@
 // Falls Sie auch Attribution verstecken möchten:
 ::ng-deep .maplibregl-ctrl-attrib {
   display: none !important;
+}
+
+// Route info box
+.route-info-box {
+  @extend %dark-container;
+  position: absolute;
+  z-index: 1002; // <-- neu über der Karte
+
+  .close-button {
+    @extend %button-base;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    border-radius: 50%;
+    z-index: 1003; // <-- neu
+  }
+
+  .info-content {
+    padding: 16px;
+
+    h4 {
+      margin: 0 0 10px 0;
+      color: #fff;
+      font-size: 18px;
+    }
+
+    p {
+      margin: 5px 0;
+      color: #d4d4d4;
+      font-size: 14px;
+    }
+  }
+}
+
+// Point info box
+.point-info-box {
+  @extend %dark-container;
+  position: absolute;
+  z-index: 1002; // <-- neu
+
+  .close-button {
+    @extend %button-base;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    border-radius: 50%;
+    z-index: 1003; // <-- neu
+  }
+
+  .info-content {
+    padding: 16px;
+
+    h4 {
+      margin: 0 0 10px 0;
+      color: #fff;
+      font-size: 18px;
+    }
+
+    p {
+      margin: 5px 0;
+      color: #d4d4d4;
+      font-size: 14px;
+    }
+  }
+}
+
+// Ensure close buttons are clickable and on top
+.close-route-button,
+.route-info-box .close-button,
+.point-info-box .close-button {
+  z-index: 1003; // sitze über den Boxen
 }

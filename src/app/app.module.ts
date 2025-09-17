@@ -8,7 +8,6 @@ import { MapComponent } from './components/map/map.component';
 import { DesignComponent } from './components/design/design.component';
 import { ControlsComponent } from './components/controls/controls.component';
 import { PrintingComponent } from './components/printing/printing.component';
-import { ColorsComponent } from './components/colors/colors.component';
 import { GroupEditorComponent } from './components/group-editor/group-editor.component';
 import { LayerEditorComponent } from './components/layer-editor/layer-editor.component';
 import { FooterComponent } from './components/footer/footer.component';
@@ -29,7 +28,6 @@ import { ChatPanelComponent } from './components/chat-panel/chat-panel.component
     DesignComponent,
     ControlsComponent,
     PrintingComponent,
-    ColorsComponent,
     GroupEditorComponent,
     LayerEditorComponent,
     FooterComponent,

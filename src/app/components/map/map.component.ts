@@ -754,4 +754,26 @@ closeRoutingMode(): void {
   this.searchAddress = '';
   this.suggestions = [];
 }
+
+// New handler — wird aufgerufen, wenn RoutingComponent eine Route anfordert
+  onRouteRequested(payload: { start: [number, number], end: [number, number], mode: 'driving' | 'cycling' | 'walking' }) {
+    // Set addresses/state for UI
+    this.selectedMode = payload.mode;
+    this.startCoords = payload.start;
+    this.endPoint = payload.end;
+
+    // also set startPoint as maplibregl LngLat if used elsewhere
+    this.startPoint = new maplibregl.LngLat(payload.start[0], payload.start[1]);
+
+    // Call existing calculateRoute implementation that uses startPoint and endPoint
+    // If your calculateRoute method is on this component, call it; otherwise adapt to your mapService.
+    if (this.calculateRoute) {
+      // some implementations expect this.startPoint/this.endPoint already set
+      try {
+        this.calculateRoute();
+      } catch (e) {
+        console.error('Fehler beim Starten der Routenberechnung:', e);
+      }
+    }
+  }
 }

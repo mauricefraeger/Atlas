@@ -27,7 +27,7 @@ interface ChatMessage {
 export class ChatPanelComponent implements OnInit, AfterViewChecked {
   @ViewChild('messagesContainer') messagesContainer!: ElementRef;
   
-  isOpen = false;
+  isOpen = true; // Neuer Zustand für das Öffnen/Schließen
   userInput = '';
   isLoading = false;
   messages: ChatMessage[] = [];
@@ -58,6 +58,22 @@ export class ChatPanelComponent implements OnInit, AfterViewChecked {
 
   toggleChat() {
     this.isOpen = !this.isOpen;
+
+    // Fokus auf das Textarea setzen, wenn geöffnet
+    if (this.isOpen) {
+      setTimeout(() => {
+        const ta = document.querySelector('.input-area-simple textarea') as HTMLTextAreaElement | null;
+        if (ta) ta.focus();
+      }, 0);
+    }
+  }
+
+  openPanel() {
+    this.isOpen = true;
+  }
+
+  closePanel() {
+    this.isOpen = false;
   }
 
   async sendMessage() {

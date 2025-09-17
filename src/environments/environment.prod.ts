@@ -1,20 +1,22 @@
 export let environment = {
   production: true,
-  name: 'basemap.de',
+  apiUrl: 'http://localhost:8050', // URL des Python-Backends
+
+  name: 'GEMINI',
   bkgAppId: '',
-  logo: 'assets/basemap-logo-text.svg',
-  logo_small: 'assets/basemap-logo-text.svg',
+  logo: 'assets/logo3-Photoroom.png',
+  logo_small: 'assets/logo3-Photoroom.png',
   logoHeight: 35,
-  printLogo: 'assets/logo.png',
+  printLogo: 'assets/logo3-Photoroom.png',
   footerLogo1: '',
   footerLogo2: '',
   topPlusURL: 'https://sgx.geodatenzentrum.de/wms_topplus_open?bbox={bbox-epsg-3857}&service=WMS&version=1.1.0&request=GetMap&layers=web_light_grau&styles=&srs=EPSG:3857&width=256&height=256&format=image/png&transparent=true',
   metaDataURL: '',
   config: {
-    styleID: 0,
+    styleID: 5, // Style ID, die die Standardgrundkarte definiert
     pitch: 0,
     bearing: 0,
-    zoom: 6,
+    zoom: 5,
     lat: 51.16,
     lon: 10.45,
     saturation: 0,
@@ -26,6 +28,18 @@ export let environment = {
     changedSubGroups: [],
     externalStyleURL: ''
   },
+  styleMapping: {
+    1: 'https://dev.adv-smart.de/styles/dev/bm_web_top.json', // ADV-Topo
+    2: 'http://localhost:8787/styles/ZGeoBw-OpenStreetMap/style.json', // OSM+KI
+    3: 'http://localhost:8787/styles/D.Garp/style.json', // Grau
+    4: 'http://localhost:8787/styles/osm-liberty-3D/style.json', // Liberty+KI
+    5: 'http://localhost:8787/styles/mf-1024/style.json', // MF-1024
+    6: 'http://localhost:8787/styles/dark-matter/style.json', // Nacht
+    7: 'https://api.maptiler.com/maps/topo-v2/style.json?key=ilF7e6KPtrXikZN22Uya', // Maptiler Cloud Contour Lines 
+    8: 'https://api.maptiler.com/maps/satellite/style.json?key=ilF7e6KPtrXikZN22Uya', // Maptiler Cloud Hybrid
+
+  } as Record<number, string>,
+  
   dpis: [96, 100, 200, 300, 400, 500, 508, 600],
   printFormats: [
     {
@@ -62,26 +76,21 @@ export let environment = {
   controls: [
     {
       name: 'Navigation',
-      position: 'top-left',
+      position: 'bottom-right',
       type: 'navigation',
       order: 1
     },
     {
       name: 'Standort',
-      position: 'top-left',
+      position: 'bottom-right',
       type: 'geolocate',
       order: 2
     },
     {
       name: 'Neigung',
-      position: 'top-left',
+      position: 'bottom-right',
       type: 'pitch',
       order: 3
-    },
-    {
-      name: 'Suche',
-      position: 'top-right',
-      type: 'search'
     },
     {
       name: 'Maßstabsleiste',
@@ -96,27 +105,18 @@ export let environment = {
   ],
   basemaps: [
     {
-      name: 'Welt',
-      imgUrl: 'assets/basemap_colour.png',
-      styling: 'https://sgx.geodatenzentrum.de/gdz_basemapworld_vektor/styles/bm_web_wld_col.json',
-      topPlusBg: false,
-      topPlusBgBehind: '',
-      useMetaData: false,
-      isBeta: false
-    },
-    {
-      name: 'Relief',
+      name: 'ADV-Topo',
       imgUrl: 'assets/basemap_hillshade.png',
-      styling: 'https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_top.json',
+      styling: 'https://dev.adv-smart.de/styles/dev/bm_web_top.json',
       topPlusBg: true,
       topPlusBgBehind: 'Hintergrund',
       useMetaData: false,
-      isBeta: false
+      isBeta: true
     },
     {
-      name: 'Farbe',
+      name: 'OSM+KI',
       imgUrl: 'assets/basemap_colour.png',
-      styling: 'https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_col.json',
+      styling: 'http://localhost:8787/styles/ZGeoBw-OpenStreetMap/style.json',
       topPlusBg: true,
       topPlusBgBehind: 'Hintergrund',
       useMetaData: false,
@@ -125,27 +125,63 @@ export let environment = {
     {
       name: 'Grau',
       imgUrl: 'assets/basemap_greyscale.png',
-      styling: 'https://sgx.geodatenzentrum.de/gdz_basemapde_vektor/styles/bm_web_gry.json',
+      styling: 'http://localhost:8787/styles/D.Garp/style.json',
       topPlusBg: true,
       topPlusBgBehind: 'Hintergrund',
       useMetaData: false,
       isBeta: false
     },
     {
+      name: 'Liberty+KI',
+      imgUrl: 'assets/basemap_liberty.png',
+      styling: 'http://localhost:8787/styles/osm-liberty-3D/style.json',
+      topPlusBg: false,
+      topPlusBgBehind: 'Hintergrund_FF',
+      useMetaData: false,
+      isBeta: false
+    },
+    {
       name: 'Nacht',
       imgUrl: 'assets/basemap_night.png',
-      styling: 'https://basemap.de/data/produkte/web_vektor/styles/bm_web_drk.json',
+      styling: 'http://localhost:8787/styles/dark-matter/style.json',
+      topPlusBg: true,
+      topPlusBgBehind: 'Hintergrund',
+      useMetaData: false,
+      isBeta: false
+    },
+    {
+      name: 'MF-1024',
+      imgUrl: 'assets/basemap_mf.png',
+      styling: 'http://localhost:8787/styles/mf-1024/style.json',
+      topPlusBg: true,
+      topPlusBgBehind: 'Hintergrund',
+      useMetaData: false,
+      isBeta: false
+    },
+    {
+      name: 'Maptiler Topo',
+      imgUrl: 'assets/basemap_topo.png',
+      styling: 'https://api.maptiler.com/maps/topo-v2/style.json?key=ilF7e6KPtrXikZN22Uya',
       topPlusBg: true,
       topPlusBgBehind: 'Hintergrund',
       useMetaData: false,
       isBeta: true
     },
     {
-      name: 'Binär',
-      imgUrl: 'assets/basemap_bw.png',
-      styling: 'https://basemap.de/data/produkte/web_vektor/styles/bm_web_bin.json',
-      topPlusBg: true,
-      topPlusBgBehind: 'Hintergrund',
+      name: 'Satellit Hybrid',
+      imgUrl: 'assets/basemap_satellite.png',  // You'll need to add this image or reuse another
+      styling: 'https://api.maptiler.com/maps/hybrid/style.json?key=ilF7e6KPtrXikZN22Uya',
+      topPlusBg: false,
+      topPlusBgBehind: '',
+      useMetaData: false,
+      isBeta: true
+    },
+    {
+      name: 'Gebirgskarte',
+      imgUrl: 'assets/basemap_mountain.png',
+      styling: 'https://api.maptiler.com/maps/outdoor/style.json?key=ilF7e6KPtrXikZN22Uya',
+      topPlusBg: false,
+      topPlusBgBehind: '',
       useMetaData: false,
       isBeta: true
     }
