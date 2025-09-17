@@ -3,7 +3,20 @@
 <!-- Search Control (bleibt unverändert) -->
 <div class="search-control" [class.expanded]="isRoutingMode">
   <div style="flex-grow: 1;">
-    <div class="search-box" [class.expanded]="isRoutingMode">
+    <div class="search-box draggable"
+         [class.expanded]="isRoutingMode"
+         [style.left.px]="searchBoxPosition.x"
+         [style.top.px]="searchBoxPosition.y"
+         [style.right]="'auto'">
+
+      <!-- NEW: kleines geriffeltes Griff-Feld links neben der Box -->
+      <button class="drag-handle"
+              (mousedown)="startDrag($event)"
+              (touchstart)="startDrag($event)"
+              aria-label="Verschieben" title="Zum Verschieben ziehen">
+        <span class="grip" aria-hidden="true"></span>
+      </button>
+
       <div class="search-container">
         <!-- Simple Search Mode -->
         <div class="search-input-wrapper" *ngIf="!isRoutingMode">

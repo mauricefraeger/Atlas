@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, OnDestroy } from '@angular/core';
 import { MapService } from 'src/app/services/map.service';
 import { DrawingService } from 'src/app/services/drawing.service';
 import * as maplibregl from 'maplibre-gl';
@@ -10,7 +10,7 @@ import { GlobeControl } from '../controls/globe.control';
   templateUrl: './map.component.html',
   styleUrls: ['./map.component.scss']
 })
-export class MapComponent implements OnInit {
+export class MapComponent implements OnInit, OnDestroy {
   // ENTFERNEN Sie diese Properties - sie sind jetzt in controls.component:
   // currentZoom: string = '0.0';
   // isTerrainActive: boolean = false;
@@ -59,15 +59,16 @@ export class MapComponent implements OnInit {
   recentStartPoints: Array<{name: string; coordinates: [number, number]; time: Date}> = [];
   recentEndPoints: Array<{name: string; coordinates: [number, number]; time: Date}> = [];
 
-  constructor(private mapService: MapService, private drawingService: DrawingService) {}
+  // draggable search box state
+  searchBoxPosition: { x: number; y: number } = { x: 0, y: 20 };
+  private dragging = false;
+  private dragOffset = { x: 0, y: 0 };
 
-  private onMapClick(e: maplibregl.MapMouseEvent): void {
-    // Handle map click event here
-    if (this.isDrawing) {
-      // Add your drawing logic here
-      console.log('Map clicked at:', e.lngLat);
-    }
-  }
+  // bound handlers so we can add/remove them reliably
+  private onDragBound = (e: any) => this.onDrag(e);
+  private endDragBound = (e: any) => this.endDrag(e);
+
+  constructor(private mapService: MapService, private drawingService: DrawingService) {}
 
   ngOnInit(): void {
     console.log('=== MAP COMPONENT INIT START ===');
@@ -121,8 +122,100 @@ export class MapComponent implements OnInit {
     if (savedEndPoints) {
         this.recentEndPoints = JSON.parse(savedEndPoints);
     }
+
+    // initial placement: top-right (approx), adjust to viewport width
+    const initialRightMargin = 20;
+    const boxWidth = 400;
+    this.searchBoxPosition.x = Math.max(8, window.innerWidth - boxWidth - initialRightMargin);
+    this.searchBoxPosition.y = 20;
   }
 
+  ngOnDestroy(): void {
+    // remove global listeners if component is destroyed
+    window.removeEventListener('mousemove', this.onDragBound);
+    window.removeEventListener('touchmove', this.onDragBound);
+    window.removeEventListener('mouseup', this.endDragBound);
+    window.removeEventListener('touchend', this.endDragBound);
+  }
+
+  // --- ADDED: Drag / Touch helpers ---
+  private getEventPoint(e: MouseEvent | TouchEvent): { x: number; y: number } {
+    const te = e as TouchEvent;
+    if (te.touches && te.touches.length > 0) {
+      return { x: te.touches[0].clientX, y: te.touches[0].clientY };
+    }
+    const me = e as MouseEvent;
+    return { x: me.clientX, y: me.clientY };
+  }
+
+  // called from template (mousedown / touchstart)
+  startDrag(e: MouseEvent | TouchEvent): void {
+    const target = (e as any).target as HTMLElement | null;
+
+    // START ONLY WHEN GRIP/HANDLE WAS TARGETED — prevents input conflict
+    if (!target || !target.closest('.drag-handle')) {
+      return;
+    }
+
+    // only left button for mouse
+    if ((e as MouseEvent).button !== undefined && (e as MouseEvent).button !== 0) return;
+    // stop propagation so map / other handlers don't interfere
+    e.stopPropagation?.();
+    e.preventDefault();
+
+    const p = this.getEventPoint(e);
+    this.dragging = true;
+    this.dragOffset.x = p.x - this.searchBoxPosition.x;
+    this.dragOffset.y = p.y - this.searchBoxPosition.y;
+
+    window.addEventListener('mousemove', this.onDragBound);
+    window.addEventListener('touchmove', this.onDragBound, { passive: false });
+    window.addEventListener('mouseup', this.endDragBound);
+    window.addEventListener('touchend', this.endDragBound);
+  }
+
+  private onDrag(e: MouseEvent | TouchEvent): void {
+    if (!this.dragging) return;
+    e.preventDefault();
+    const p = this.getEventPoint(e);
+    const newX = p.x - this.dragOffset.x;
+    const newY = p.y - this.dragOffset.y;
+
+    // clamp within viewport
+    const boxWidth = 400;
+    const boxHeight = 120;
+    const minX = 8;
+    const minY = 8;
+    const maxX = Math.max(minX, window.innerWidth - boxWidth - 8);
+    const maxY = Math.max(minY, window.innerHeight - boxHeight - 8);
+
+    this.searchBoxPosition.x = Math.min(Math.max(newX, minX), maxX);
+    this.searchBoxPosition.y = Math.min(Math.max(newY, minY), maxY);
+  }
+
+  private endDrag(_e?: MouseEvent | TouchEvent): void {
+    this.dragging = false;
+    window.removeEventListener('mousemove', this.onDragBound);
+    window.removeEventListener('touchmove', this.onDragBound);
+    window.removeEventListener('mouseup', this.endDragBound);
+    window.removeEventListener('touchend', this.endDragBound);
+  }
+  // --- END ADDED ---
+  
+  // NEW: handle simple map click (prevents TS2339 / TS2694)
+  private onMapClick(e: maplibregl.MapMouseEvent): void {
+    if (!e || !e.lngLat) return;
+
+    // Update coordinates display
+    const lat = e.lngLat.lat.toFixed(6);
+    const lng = e.lngLat.lng.toFixed(6);
+    this.coordinates = `${lat}, ${lng}`;
+
+    // Optionally close popup/info boxes when clicking map
+    this.showPointInfo = false;
+    this.showRouteInfo = false;
+  }
+  
   toggleSearchMode(): void {
     this.isRoutingMode = false;
   }
