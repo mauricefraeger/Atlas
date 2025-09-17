@@ -95,4 +95,40 @@ export class DataService {
       console.error('Download fehlgeschlagen', e);
     }
   }
+
+  /**
+   * Convenience: Speichert ein GeoJSON als neuen UserUpdate ("Route") und nutzt addUserUpdate.
+   */
+  addUserRoute(geojson: any, name?: string): void {
+    const id = `route_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,8)}`;
+    const newUpdate: UserUpdate = {
+      id,
+      name: name || `Route ${new Date().toLocaleString()}`,
+      type: 'geo-info',
+      data: geojson,
+      timestamp: new Date()
+    };
+    this.addUserUpdate(newUpdate);
+  }
+
+  /**
+   * Fügt ein neues UserUpdate (GeoJSON Route) hinzu und persistiert es.
+   * Delegiert an addUserRoute um interne In-Memory- und Subject-Logik zu nutzen.
+   */
+  addUserRouteFromGeoJSON(geojson: any, name?: string): void {
+    try {
+      this.addUserRoute(geojson, name);
+    } catch (e) {
+      console.error('Failed to save route user update', e);
+    }
+  }
+
+  /**
+   * Setzt die sichtbaren Layer-IDs (z.B. aus dem MapComponent).
+   */
+  setVisibleLayerIds(ids: string[]): void {
+    this.zone.run(() => {
+      this.visibleLayerIds.next(new Set(ids || []));
+    });
+  }
 }

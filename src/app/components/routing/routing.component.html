@@ -63,5 +63,15 @@
     <button class="route-button" type="button" (click)="calculateRouteAndEmit()" [disabled]="!canCalculateRoute()">
       Route berechnen
     </button>
+
+    <!-- Neuer Button: nur sichtbar, wenn eine Route berechnet wurde -->
+    <button
+      *ngIf="lastRouteGeoJSON"
+      class="save-route-button"
+      type="button"
+      (click)="saveComputedRoute()"
+      title="Berechnete Route als Layer speichern">
+      Als Layer speichern
+    </button>
   </div>
 </div>

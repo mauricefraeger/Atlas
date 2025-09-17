@@ -1,5 +1,6 @@
 import { Component, ElementRef, OnInit, ViewChild, Input, Output, EventEmitter, OnChanges, SimpleChanges } from '@angular/core';
 import { MapService } from 'src/app/services/map.service';
+import { DataService } from 'src/app/services/data.service';
 
 @Component({
   selector: 'app-routing',
@@ -8,16 +9,21 @@ import { MapService } from 'src/app/services/map.service';
 })
 export class RoutingComponent implements OnInit, OnChanges {
   @Input() selectedMode: 'driving' | 'cycling' | 'walking' = 'driving';
-
-  // Inputs, damit <app-routing [startAddress]="..." [endAddress]="..."> korrekt gebunden werden kann
   @Input() startAddress: string = '';
   @Input() endAddress: string = '';
 
   @Output() startAddressChange = new EventEmitter<string>();
   @Output() endAddressChange = new EventEmitter<string>();
-  @Output() routeRequested = new EventEmitter<{ start: [number, number], end: [number, number], mode: 'driving' | 'cycling' | 'walking' }>();
+  @Output() routeRequested = new EventEmitter<{
+    start: [number, number],
+    end: [number, number],
+    mode: 'driving' | 'cycling' | 'walking',
+    geojson?: any,
+    summary?: any
+  }>();
   @Output() closeRequested = new EventEmitter<void>();
 
+  // initialize suggestion arrays to avoid "possibly undefined" in templates
   startSuggestions: any[] = [];
   endSuggestions: any[] = [];
   startPoint: [number, number] | null = null;
@@ -26,7 +32,17 @@ export class RoutingComponent implements OnInit, OnChanges {
   private debounceTimeout: any;
   private externalDebounce: any;
 
-  constructor(private mapService: MapService) {}
+  // zuletzt berechnete Route (GeoJSON), sichtbar für "Als Layer speichern"-Button
+  lastRouteGeoJSON: any | null = null;
+  lastRouteSummary: any | null = null;
+
+  // Neu: kurze History / Vorschläge aus der Komponente (wird im Template verwendet)
+  recentStartPoints: Array<{ name: string; coordinates: [number, number] }> = [];
+  recentEndPoints: Array<{ name: string; coordinates: [number, number] }> = [];
+  showRecentStartPoints = false;
+  showRecentEndPoints = false;
+
+  constructor(private mapService: MapService, private dataService: DataService) {}
 
   ngOnInit(): void {}
 
@@ -183,6 +199,22 @@ export class RoutingComponent implements OnInit, OnChanges {
           // Entferne vorherige Routen sauber
           try { this.mapService.removeExistingRoutes(); } catch (e) { console.warn('removeExistingRoutes failed', e); }
 
+          // Erstelle GeoJSON FeatureCollection aus den Routen
+          const features = data.routes.map((route: any, index: number) => ({
+            type: 'Feature',
+            properties: {
+              index,
+              distance: route.distance,
+              duration: route.duration,
+              summary: route.summary || null
+            },
+            geometry: route.geometry
+          }));
+          const routeGeoJSON = {
+            type: 'FeatureCollection',
+            features
+          };
+
           data.routes.forEach((route: any, index: number) => {
             const routeId = `route-${index}`;
             try {
@@ -191,7 +223,7 @@ export class RoutingComponent implements OnInit, OnChanges {
                 data: {
                   type: 'Feature',
                   geometry: route.geometry,
-                  properties: {},
+                  properties: { index, distance: route.distance, duration: route.duration }
                 },
               });
 
@@ -212,8 +244,21 @@ export class RoutingComponent implements OnInit, OnChanges {
           });
 
           this.routes = data.routes;
+
+          // Emit mit GeoJSON -> Parent/Service kann speichern
+          this.routeRequested.emit({
+            start: this.startPoint!,
+            end: this.endPoint!,
+            mode: this.selectedMode,
+            geojson: routeGeoJSON,
+            summary: { bestRoute: data.routes[0] }
+          });
+
+          // Setze die zuletzt berechnete Route für den "Als Layer speichern"-Button
+          this.setLastComputedRoute(routeGeoJSON, { bestRoute: data.routes[0] });
+
           if (this.startPoint && this.endPoint) {
-            this.routeRequested.emit({ start: this.startPoint, end: this.endPoint, mode: this.selectedMode });
+            // bereits vorhanden: routeRequested wird oben emittet
           }
           this.displayTurnByTurnInstructions(0);
         })
@@ -230,6 +275,32 @@ export class RoutingComponent implements OnInit, OnChanges {
    */
   calculateRouteAndEmit(): void {
     this.calculateRoute();
+  }
+
+  /**
+   * Called after a successful route calculation to store the geojson
+   * so the template can offer a save button.
+   * Call this from the place where the routeGeoJSON is created.
+   */
+  private setLastComputedRoute(routeGeoJSON: any, summary?: any): void {
+    this.lastRouteGeoJSON = routeGeoJSON;
+    this.lastRouteSummary = summary || null;
+  }
+
+  /**
+   * Save the last computed route as a user layer via DataService.
+   */
+  saveComputedRoute(name?: string): void {
+    if (!this.lastRouteGeoJSON) return;
+    const finalName = name || `Route ${new Date().toLocaleString()}`;
+    try {
+      this.dataService.addUserRouteFromGeoJSON(this.lastRouteGeoJSON, finalName);
+      // clear after save so button disappears
+      this.lastRouteGeoJSON = null;
+      this.lastRouteSummary = null;
+    } catch (e) {
+      console.error('Konnte Route nicht speichern', e);
+    }
   }
 
   requestClose(): void {

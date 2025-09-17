@@ -1,16 +1,17 @@
-import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnInit, OnDestroy, ViewChild } from '@angular/core';
 import { MapService } from 'src/app/services/map.service';
 import { DrawingService } from 'src/app/services/drawing.service';
 import * as maplibregl from 'maplibre-gl';
-//import { GridControl } from '../controls/grid.control';
 import { GlobeControl } from '../controls/globe.control';
+import { DataService, UserUpdate } from 'src/app/services/data.service';
+import { Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-map',
   templateUrl: './map.component.html',
   styleUrls: ['./map.component.scss']
 })
-export class MapComponent implements OnInit {
+export class MapComponent implements OnInit, OnDestroy {
   // ENTFERNEN Sie diese Properties - sie sind jetzt in controls.component:
   // currentZoom: string = '0.0';
   // isTerrainActive: boolean = false;
@@ -59,34 +60,46 @@ export class MapComponent implements OnInit {
   recentStartPoints: Array<{name: string; coordinates: [number, number]; time: Date}> = [];
   recentEndPoints: Array<{name: string; coordinates: [number, number]; time: Date}> = [];
 
-  constructor(private mapService: MapService, private drawingService: DrawingService) {}
+  // Pending save state für empfangene GeoJSON-Routen
+  pendingRouteGeoJSON: any | null = null;
+  pendingRouteSummary: any | null = null;
+  pendingRouteMeta: { start?: [number,number]; end?: [number,number]; mode?: string } | null = null;
+  showSaveRoutePrompt = false;
 
+  // keep track of user updates + visibility
+  private userUpdatesSub: Subscription | null = null;
+  private visibleLayersSub: Subscription | null = null;
+  private currentUserUpdates: UserUpdate[] = [];
+  private currentVisibleIds: Set<string> = new Set();
+
+  // map of created sources/layers for cleanup: key = update.id
+  private userLayerRegistry = new Map<string, { sourceId: string; layerId: string }>();
+
+  constructor(private mapService: MapService, private drawingService: DrawingService, private dataService: DataService) {}
+
+  // Single onMapClick implementation
   private onMapClick(e: maplibregl.MapMouseEvent): void {
-    // Handle map click event here
     if (this.isDrawing) {
-      // Add your drawing logic here
       console.log('Map clicked at:', e.lngLat);
+      return;
     }
+    // other click handling is done in setupMapClickHandler()
   }
 
   ngOnInit(): void {
     console.log('=== MAP COMPONENT INIT START ===');
     console.log('Container element:', this.container);
     console.log('Container nativeElement:', this.container.nativeElement);
-    
+
     if (!this.container.nativeElement) {
       console.error('Map-Container ist nicht definiert.');
       return;
     }
-    
-    console.log('Calling mapService.createMap...');
+
     this.mapService.createMap(this.container.nativeElement);
-    
-    console.log('Map service after createMap:', this.mapService.map);
-    
-    // Nur die Map-Event-Handler einrichten:
+
+    // Remove automatically added controls after load
     this.mapService.map?.once('load', () => {
-      // Entfernen Sie alle automatisch hinzugefügten Controls
       this.removeAllMapLibreControls();
     });
 
@@ -104,7 +117,6 @@ export class MapComponent implements OnInit {
 
     this.mapService.map?.on('click', (e) => this.onMapClick(e));
     this.mapService.map?.on('dblclick', (e) => {
-      // Prevent double click zoom if we're in drawing mode
       if (this.isDrawing) {
         e.preventDefault();
       }
@@ -114,12 +126,164 @@ export class MapComponent implements OnInit {
 
     const savedStartPoints = localStorage.getItem('recentStartPoints');
     if (savedStartPoints) {
-        this.recentStartPoints = JSON.parse(savedStartPoints);
+      this.recentStartPoints = JSON.parse(savedStartPoints);
     }
-    
+
     const savedEndPoints = localStorage.getItem('recentEndPoints');
     if (savedEndPoints) {
-        this.recentEndPoints = JSON.parse(savedEndPoints);
+      this.recentEndPoints = JSON.parse(savedEndPoints);
+    }
+
+    // subscribe to user updates and visible layer ids so routes/layers persist and can be toggled
+    this.userUpdatesSub = this.dataService.getUserUpdates().subscribe((updates) => {
+      this.currentUserUpdates = updates || [];
+      this.syncUserUpdateLayers();
+    });
+
+    this.visibleLayersSub = this.dataService.getVisibleLayerIds().subscribe((visible) => {
+      this.currentVisibleIds = new Set(visible || []);
+      this.syncUserUpdateLayers();
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.userUpdatesSub?.unsubscribe();
+    this.visibleLayersSub?.unsubscribe();
+    // remove any created layers/sources
+    this.userLayerRegistry.forEach((v, id) => this.removeUserLayer(id));
+    this.userLayerRegistry.clear();
+  }
+
+  // Ensure map shows user updates that are marked visible, and removes those that are not.
+  private syncUserUpdateLayers(): void {
+    if (!this.mapService.map) return;
+    const map = this.mapService.map;
+
+    // add or update visible updates
+    for (const update of this.currentUserUpdates) {
+      const shouldBeVisible = this.currentVisibleIds.has(update.id);
+      const hasLayer = this.userLayerRegistry.has(update.id);
+      if (shouldBeVisible && !hasLayer) {
+        this.createUserLayer(update);
+      } else if (!shouldBeVisible && hasLayer) {
+        this.removeUserLayer(update.id);
+      } else if (shouldBeVisible && hasLayer) {
+        // update source data if changed
+        const entry = this.userLayerRegistry.get(update.id)!;
+        const src: any = map.getSource(entry.sourceId);
+        if (src && typeof src.setData === 'function') {
+          try { src.setData(update.data); } catch (e) { /* ignore */ }
+        }
+      }
+    }
+
+    // remove registry entries for updates that no longer exist
+    const existingIds = new Set(this.currentUserUpdates.map(u => u.id));
+    for (const id of Array.from(this.userLayerRegistry.keys())) {
+      if (!existingIds.has(id)) {
+        this.removeUserLayer(id);
+      }
+    }
+  }
+
+  private createUserLayer(update: UserUpdate): void {
+    if (!this.mapService.map) return;
+    const map = this.mapService.map;
+    const sourceId = `src-user-${update.id}`;
+    const layerId = `layer-user-${update.id}`;
+
+    // if source/layer already exist, register and return
+    if (map.getSource(sourceId) || map.getLayer(layerId)) {
+      this.userLayerRegistry.set(update.id, { sourceId, layerId });
+      return;
+    }
+
+    // add source
+    try {
+      map.addSource(sourceId, { type: 'geojson', data: update.data });
+    } catch (e) {
+      console.warn('addSource failed', e);
+      return;
+    }
+
+    // decide layer type from first feature (fallback to line)
+    let layer: any = {
+      id: layerId,
+      source: sourceId,
+      type: 'line',
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-color': '#0074D9', 'line-width': 4, 'line-opacity': 0.9 }
+    };
+
+    try {
+      const fc = update.data;
+      const firstGeomType =
+        fc && fc.type === 'FeatureCollection' && fc.features && fc.features[0] && fc.features[0].geometry
+          ? fc.features[0].geometry.type
+          : null;
+
+      if (firstGeomType === 'Point' || firstGeomType === 'MultiPoint') {
+        layer = {
+          id: layerId,
+          source: sourceId,
+          type: 'circle',
+          paint: { 'circle-radius': 6, 'circle-color': '#0074D9', 'circle-opacity': 0.95 }
+        };
+      } else if (firstGeomType === 'Polygon' || firstGeomType === 'MultiPolygon') {
+        layer = {
+          id: layerId,
+          source: sourceId,
+          type: 'fill',
+          paint: { 'fill-color': '#0074D9', 'fill-opacity': 0.25 }
+        };
+      } else {
+        // keep line as default
+      }
+    } catch (e) {
+      // fallback to default line layer
+    }
+
+    try {
+      map.addLayer(layer);
+      this.userLayerRegistry.set(update.id, { sourceId, layerId });
+    } catch (e) {
+      console.error('addLayer failed', e);
+      // cleanup source if layer creation failed
+      try { if (map.getSource(sourceId)) map.removeSource(sourceId); } catch {}
+    }
+  }
+
+  private removeUserLayer(updateId: string): void {
+    if (!this.mapService.map) return;
+    const reg = this.userLayerRegistry.get(updateId);
+    if (!reg) return;
+    try {
+      if (this.mapService.map.getLayer(reg.layerId)) this.mapService.map.removeLayer(reg.layerId);
+    } catch (e) { /* ignore */ }
+    try {
+      if (this.mapService.map.getSource(reg.sourceId)) this.mapService.map.removeSource(reg.sourceId);
+    } catch (e) { /* ignore */ }
+    this.userLayerRegistry.delete(updateId);
+  }
+
+  // Toggle visibility of user route layers (example for legacy user-route layers)
+  toggleUserRouteVisibility(): void {
+    if (!this.mapService.map) return;
+    const visible = this.currentVisibleIds.has('user-routes');
+    // These legacy layer ids may or may not exist; guard access
+    try {
+      if (this.mapService.map.getLayer('user-route-line')) {
+        this.mapService.map.setLayoutProperty('user-route-line', 'visibility', visible ? 'none' : 'visible');
+      }
+      if (this.mapService.map.getLayer('user-route-shadow')) {
+        this.mapService.map.setLayoutProperty('user-route-shadow', 'visibility', visible ? 'none' : 'visible');
+      }
+    } catch (e) { /* ignore */ }
+
+    if (visible) this.currentVisibleIds.delete('user-routes'); else this.currentVisibleIds.add('user-routes');
+    // Persist new visibility set
+    if (typeof this.dataService.setVisibleLayerIds === 'function') {
+      this.dataService.setVisibleLayerIds(Array.from(this.currentVisibleIds));
     }
   }
 
@@ -136,11 +300,10 @@ export class MapComponent implements OnInit {
     const map = this.mapService.map;
     if (!map) return;
 
-    // Entfernen Sie alle Controls außer Scale (falls gewünscht)
-    const allControls = [...map._controls]; // Create copy to avoid mutation during iteration
-    
-    allControls.forEach(control => {
-      // Behalten Sie nur Scale Control, entfernen Sie alles andere
+    // MapLibre intern: controls stored on _controls; create copy to avoid mutation during iteration
+    const allControls = ((map as any)._controls || []).slice();
+
+    allControls.forEach((control: any) => {
       if (!(control instanceof maplibregl.ScaleControl)) {
         try {
           map.removeControl(control);
@@ -152,8 +315,7 @@ export class MapComponent implements OnInit {
   }
 
   private async fetchSuggestions(query: string): Promise<any[]> {
-    // Replace this with your actual API call or logic to fetch suggestions
-    return fetch(`https://nominatim.openstreetmap.org/search?q=${query}&format=json`)
+    return fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json`)
       .then(response => response.json())
       .catch(error => {
         console.error('Error fetching suggestions:', error);
@@ -209,8 +371,7 @@ export class MapComponent implements OnInit {
     const [lon, lat] = [parseFloat(suggestion.lon), parseFloat(suggestion.lat)];
     this.mapService.map?.flyTo({ center: [lon, lat], zoom: 15 });
 
-    this.isRoutingMode = true; // Automatically switch to routing mode
-
+    this.isRoutingMode = true;
     this.endPoint = [lon, lat];
     this.endAddress = suggestion.display_name;
 
@@ -261,30 +422,30 @@ export class MapComponent implements OnInit {
 
   public getFormattedDuration(): string {
     if (!this.currentRoute) return '';
-    
+
     const minutes = Math.round(this.currentRoute.duration / 60);
     if (minutes < 60) {
-        return `${minutes} Min`;
+      return `${minutes} Min`;
     }
     const hours = Math.floor(minutes / 60);
     const remainingMinutes = minutes % 60;
     return `${hours} Std ${remainingMinutes} Min`;
-}
+  }
 
-public getFormattedDistance(): string {
+  public getFormattedDistance(): string {
     if (!this.currentRoute) return '';
-    
-    const kilometers = this.currentRoute.distance / 1000;
-    return kilometers < 10 
-        ? `${kilometers.toFixed(1)} km`
-        : `${Math.round(kilometers)} km`;
-}
 
-// Aktualisiere die calculateRoute Methode
-calculateRoute(): void {
+    const kilometers = this.currentRoute.distance / 1000;
+    return kilometers < 10
+      ? `${kilometers.toFixed(1)} km`
+      : `${Math.round(kilometers)} km`;
+  }
+
+  // Aktualisiere die calculateRoute Methode
+  calculateRoute(): void {
     if (!this.startPoint || !this.endPoint) {
-        alert('Bitte Start- und Endpunkt setzen!');
-        return;
+      alert('Bitte Start- und Endpunkt setzen!');
+      return;
     }
 
     const startLng = this.startPoint.lng;
@@ -292,488 +453,488 @@ calculateRoute(): void {
     const [endLng, endLat] = this.endPoint;
 
     const profile = 'driving';
-    
+
     fetch(`http://router.project-osrm.org/route/v1/${profile}/${startLng},${startLat};${endLng},${endLat}?overview=full&geometries=geojson&alternatives=true&steps=true&annotations=true`)
-        .then((res) => res.json())
-        .then((data) => {
-            if (!data.routes || data.routes.length === 0) {
-                alert('Keine Routen gefunden.');
-                return;
-            }
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data.routes || data.routes.length === 0) {
+          alert('Keine Routen gefunden.');
+          return;
+        }
 
-            this.mapService.removeExistingRoutes();
-            this.currentRoute = data.routes[0]; // Speichere die Hauptroute
-            this.showRouteInfo = false; // Hide info box initially
+        this.mapService.removeExistingRoutes();
+        this.currentRoute = data.routes[0]; // Speichere die Hauptroute
+        this.showRouteInfo = false; // Hide info box initially
 
-            data.routes.forEach((route: any, index: number) => {
-                if (route.geometry) {
-                    const routeId = `route-${index}`;
-                    
-                    // Add source
-                    this.mapService.map?.addSource(routeId, {
-                        type: 'geojson',
-                        data: {
-                            type: 'Feature',
-                            geometry: route.geometry,
-                            properties: {
-                                routeIndex: index,
-                                duration: route.duration,
-                                distance: route.distance
-                            }
-                        }
-                    });
+        // build features and add to map
+        data.routes.forEach((route: any, index: number) => {
+          if (route.geometry) {
+            const routeId = `route-${index}`;
 
-                    // Add route layer
-                    this.mapService.map?.addLayer({
-                        id: routeId,
-                        type: 'line',
-                        source: routeId,
-                        layout: {
-                            'line-join': 'round',
-                            'line-cap': 'round'
-                        },
-                        paint: {
-                            'line-color': index === 0 ? '#4285F4' : '#90CAF9',
-                            'line-width': [
-                                'case',
-                                ['boolean', ['feature-state', 'hover'], false],
-                                8,  // width when hovering
-                                index === 0 ? 6 : 4  // default width
-                            ],
-                            'line-opacity': 0.8
-                        }
-                    });
-
-                    // Add hover effect
-                    let hoveredRouteId: string | null = null;
-                    
-                    this.mapService.map?.on('mouseenter', routeId, () => {
-                        this.mapService.map!.getCanvas().style.cursor = 'pointer';
-                        if (hoveredRouteId !== routeId) {
-                            if (hoveredRouteId) {
-                                this.mapService.map?.setFeatureState(
-                                    { source: hoveredRouteId, id: hoveredRouteId },
-                                    { hover: false }
-                                );
-                            }
-                            hoveredRouteId = routeId;
-                            this.mapService.map?.setFeatureState(
-                                { source: routeId, id: routeId },
-                                { hover: true }
-                            );
-                        }
-                    });
-
-                    this.mapService.map?.on('mouseleave', routeId, () => {
-                        this.mapService.map!.getCanvas().style.cursor = '';
-                        if (hoveredRouteId) {
-                            this.mapService.map?.setFeatureState(
-                                { source: hoveredRouteId, id: hoveredRouteId },
-                                { hover: false }
-                            );
-                        }
-                        hoveredRouteId = null;
-                    });
-
-                    // Add click handler
-                    this.mapService.map?.on('click', routeId, (e) => {
-                        if (e.features && e.features[0]) {
-                            this.showRouteInfoAtPosition(route, e.lngLat);
-                        }
-                    });
+            // Add source
+            this.mapService.map?.addSource(routeId, {
+              type: 'geojson',
+              data: {
+                type: 'Feature',
+                geometry: route.geometry,
+                properties: {
+                  routeIndex: index,
+                  duration: route.duration,
+                  distance: route.distance
                 }
+              }
             });
 
-            // Fit bounds to show the entire route
-            const coordinates = data.routes[0].geometry.coordinates;
-            const bounds = coordinates.reduce((bounds: maplibregl.LngLatBounds, coord: [number, number]) => {
-                return bounds.extend(coord as maplibregl.LngLatLike);
-            }, new maplibregl.LngLatBounds(coordinates[0], coordinates[0]));
-
-            this.mapService.map?.fitBounds(bounds, {
-                padding: 50,
-                duration: 1000
+            // Add route layer
+            this.mapService.map?.addLayer({
+              id: routeId,
+              type: 'line',
+              source: routeId,
+              layout: {
+                'line-join': 'round',
+                'line-cap': 'round'
+              },
+              paint: {
+                'line-color': index === 0 ? '#4285F4' : '#90CAF9',
+                'line-width': [
+                  'case',
+                  ['boolean', ['feature-state', 'hover'], false],
+                  8,
+                  index === 0 ? 6 : 4
+                ],
+                'line-opacity': 0.8
+              }
             });
-        })
-        .catch((error) => {
-            console.error('Error fetching route:', error);
-            alert('Fehler beim Abrufen der Route.');
+
+            // Add hover and click handlers for this route layer
+            let hoveredRouteId: string | null = null;
+
+            this.mapService.map?.on('mouseenter', routeId, () => {
+              this.mapService.map!.getCanvas().style.cursor = 'pointer';
+              if (hoveredRouteId !== routeId) {
+                if (hoveredRouteId) {
+                  this.mapService.map?.setFeatureState(
+                    { source: hoveredRouteId, id: hoveredRouteId },
+                    { hover: false }
+                  );
+                }
+                hoveredRouteId = routeId;
+                this.mapService.map?.setFeatureState(
+                  { source: routeId, id: routeId },
+                  { hover: true }
+                );
+              }
+            });
+
+            this.mapService.map?.on('mouseleave', routeId, () => {
+              this.mapService.map!.getCanvas().style.cursor = '';
+              if (hoveredRouteId) {
+                this.mapService.map?.setFeatureState(
+                  { source: hoveredRouteId, id: hoveredRouteId },
+                  { hover: false }
+                );
+              }
+              hoveredRouteId = null;
+            });
+
+            this.mapService.map?.on('click', routeId, (e) => {
+              if (e.features && e.features[0]) {
+                this.showRouteInfoAtPosition(route, e.lngLat);
+              }
+            });
+          }
         });
-}
 
-private showRouteInfoAtPosition(route: any, clickPos: maplibregl.LngLat): void {
+        // Fit bounds to show the entire route
+        const coordinates = data.routes[0].geometry.coordinates;
+        const bounds = coordinates.reduce((bounds: maplibregl.LngLatBounds, coord: [number, number]) => {
+          return bounds.extend(coord as maplibregl.LngLatLike);
+        }, new maplibregl.LngLatBounds(coordinates[0], coordinates[0]));
+
+        this.mapService.map?.fitBounds(bounds, {
+          padding: 50,
+          duration: 1000
+        });
+      })
+      .catch((error) => {
+        console.error('Error fetching route:', error);
+        alert('Fehler beim Abrufen der Route.');
+      });
+  }
+
+  private showRouteInfoAtPosition(route: any, clickPos: maplibregl.LngLat): void {
     this.currentRoute = route;
     const point = this.mapService.map?.project(clickPos);
-    
+
     if (point) {
-        this.routeInfoPosition = {
-            x: point.x,
-            y: point.y
-        };
+      this.routeInfoPosition = {
+        x: point.x,
+        y: point.y
+      };
     }
     this.showRouteInfo = true;
     this.showPointInfo = false; // Hide point info when showing route info
-}
+  }
 
-// Add this method
-clearRoute(): void {
-  // Remove route from map
-  this.mapService.removeExistingRoutes();
-  
-  // Clear route data
-  this.currentRoute = null;
-  this.startPoint = null;
-  this.endPoint = null;
-  this.startAddress = '';
-  this.endAddress = '';
-  
-  // Remove markers
-  const markers = document.querySelectorAll('.maplibregl-marker');
-  markers.forEach(marker => marker.remove());
-  
-  // Reset routing mode
-  this.isRoutingMode = false;
-  this.showRouteDetails = false;
-}
+  // Add this method
+  clearRoute(): void {
+    // Remove route from map
+    this.mapService.removeExistingRoutes();
 
-// Update the setupMapClickHandler to handle GeoJSON features
-private setupMapClickHandler(): void {
+    // Clear route data
+    this.currentRoute = null;
+    this.startPoint = null;
+    this.endPoint = null;
+    this.startAddress = '';
+    this.endAddress = '';
+
+    // Remove markers
+    const markers = document.querySelectorAll('.maplibregl-marker');
+    markers.forEach(marker => marker.remove());
+
+    // Reset routing mode
+    this.isRoutingMode = false;
+    this.showRouteDetails = false;
+  }
+
+  // Update the setupMapClickHandler to handle GeoJSON features
+  private setupMapClickHandler(): void {
     if (!this.mapService.map) return;
 
     this.mapService.map.on('click', async (e) => {
-        // Check if we clicked on a route first
-        const routeFeatures = this.mapService.map?.queryRenderedFeatures(e.point, {
-            layers: ['route-line', 'route-line-shadow'] // Direct layer names instead of getRouteLayers()
-        });
+      // Check if we clicked on a route first
+      const routeFeatures = this.mapService.map?.queryRenderedFeatures(e.point, {
+        layers: ['route-line', 'route-line-shadow']
+      });
 
-        if (routeFeatures && routeFeatures.length > 0) {
-            return; // Route click handling remains the same
+      if (routeFeatures && routeFeatures.length > 0) {
+        return;
+      }
+
+      // Check if we clicked on any GeoJSON features (points, lines, polygons)
+      const geoJsonFeatures = this.mapService.map?.queryRenderedFeatures(e.point);
+
+      if (geoJsonFeatures && geoJsonFeatures.length > 0) {
+        const actualFeatures = geoJsonFeatures.filter(feature =>
+          (feature.layer && typeof feature.layer.id === 'string') &&
+          (feature.layer.id.includes('-point') ||
+            feature.layer.id.includes('-line') ||
+            feature.layer.id.includes('-polygon') ||
+            feature.layer.id.includes('geojson'))
+        );
+
+        if (actualFeatures.length > 0) {
+          this.handleGeoJSONFeatureClick(actualFeatures[0], e.point);
+          return;
         }
+      }
 
-        // Check if we clicked on any GeoJSON features (points, lines, polygons)
-        const geoJsonFeatures = this.mapService.map?.queryRenderedFeatures(e.point);
+      // Only show location info for empty map areas
+      try {
+        const response = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?lat=${e.lngLat.lat}&lon=${e.lngLat.lng}&format=json`
+        );
+        const data = await response.json();
 
-        if (geoJsonFeatures && geoJsonFeatures.length > 0) {
-            // Filter for actual GeoJSON features (exclude base map layers)
-            const actualFeatures = geoJsonFeatures.filter(feature => 
-                feature.layer.id.includes('-point') || 
-                feature.layer.id.includes('-line') || 
-                feature.layer.id.includes('-polygon') ||
-                feature.layer.id.includes('geojson')
-            );
+        this.pointInfoPosition = {
+          x: e.point.x,
+          y: e.point.y
+        };
 
-            if (actualFeatures.length > 0) {
-                // Handle GeoJSON feature click
-                this.handleGeoJSONFeatureClick(actualFeatures[0], e.point);
-                return;
-            }
-        }
-
-        // Only show location info for empty map areas
-        // Remove the marker creation and just show location info
-        try {
-            const response = await fetch(
-                `https://nominatim.openstreetmap.org/reverse?lat=${e.lngLat.lat}&lon=${e.lngLat.lng}&format=json`
-            );
-            const data = await response.json();
-
-            this.pointInfoPosition = {
-                x: e.point.x,
-                y: e.point.y
-            };
-
-            this.showPointInfo = true;
-            this.selectedPointData = {
-                address: data.display_name,
-                coordinates: {
-                    lat: e.lngLat.lat.toFixed(6),
-                    lng: e.lngLat.lng.toFixed(6)
-                }
-            };
-            this.selectedPoint = e.lngLat;
-        } catch (error) {
-            console.error('Error getting location info:', error);
-        }
+        this.showPointInfo = true;
+        this.selectedPointData = {
+          address: data.display_name,
+          coordinates: {
+            lat: e.lngLat.lat.toFixed(6),
+            lng: e.lngLat.lng.toFixed(6)
+          }
+        };
+        this.selectedPoint = e.lngLat;
+      } catch (error) {
+        console.error('Error getting location info:', error);
+      }
     });
 
     // Add hover effects for GeoJSON features
     this.setupGeoJSONHoverEffects();
-}
+  }
 
-// New method to handle GeoJSON feature clicks
-private handleGeoJSONFeatureClick(feature: any, clickPoint: maplibregl.Point): void {
-    console.log('GeoJSON feature clicked:', feature);
-
+  // New method to handle GeoJSON feature clicks
+  private handleGeoJSONFeatureClick(feature: any, clickPoint: maplibregl.Point): void {
     // Extract feature properties
     const properties = feature.properties || {};
     const geometry = feature.geometry;
-    
+
     // Create info content based on feature properties
     let infoContent = '<div class="feature-info">';
     infoContent += '<h4>Feature Information</h4>';
-    
-    // Add geometry type
     infoContent += `<div class="info-row"><strong>Type:</strong> ${geometry.type}</div>`;
-    
-    // Add properties
+
     Object.keys(properties).forEach(key => {
-        if (properties[key] && key !== 'id' && key !== 'type') {
-            const value = properties[key];
-            // Format the value nicely
-            const displayValue = typeof value === 'string' && value.length > 50 
-                ? value.substring(0, 50) + '...' 
-                : value;
-            infoContent += `<div class="info-row"><strong>${this.formatPropertyName(key)}:</strong> ${displayValue}</div>`;
-        }
+      if (properties[key] && key !== 'id' && key !== 'type') {
+        const value = properties[key];
+        const displayValue = typeof value === 'string' && value.length > 50
+          ? value.substring(0, 50) + '...'
+          : value;
+        infoContent += `<div class="info-row"><strong>${this.formatPropertyName(key)}:</strong> ${displayValue}</div>`;
+      }
     });
-    
+
     infoContent += '</div>';
 
-    // Show popup at click location
     if (this.mapService.map) {
-        // Remove existing popups
-        const existingPopups = document.querySelectorAll('.maplibregl-popup');
-        existingPopups.forEach(popup => popup.remove());
+      // Remove existing popups
+      const existingPopups = document.querySelectorAll('.maplibregl-popup');
+      existingPopups.forEach(popup => popup.remove());
 
-        // Create new popup
-        const popup = new maplibregl.Popup({
-            closeButton: true,
-            closeOnClick: true,
-            maxWidth: '300px'
-        })
+      const popup = new maplibregl.Popup({
+        closeButton: true,
+        closeOnClick: true,
+        maxWidth: '300px'
+      })
         .setLngLat(this.getFeatureCenter(feature))
         .setHTML(infoContent)
         .addTo(this.mapService.map);
 
-        // Hide other info boxes
-        this.showPointInfo = false;
-        this.showRouteInfo = false;
-    }
-}
-
-// Helper method to get center coordinates of a feature
-private getFeatureCenter(feature: any): [number, number] {
-    const geometry = feature.geometry;
-    
-    switch (geometry.type) {
-        case 'Point':
-            return geometry.coordinates;
-        case 'LineString':
-            // Return middle point of line
-            const coords = geometry.coordinates;
-            const middleIndex = Math.floor(coords.length / 2);
-            return coords[middleIndex];
-        case 'Polygon':
-            // Calculate centroid of polygon
-            const ring = geometry.coordinates[0];
-            let x = 0, y = 0;
-            ring.forEach((coord: [number, number]) => {
-                x += coord[0];
-                y += coord[1];
-            });
-            return [x / ring.length, y / ring.length];
-        default:
-            return [0, 0];
-    }
-}
-
-// Helper method to format property names nicely
-private formatPropertyName(key: string): string {
-    // Convert camelCase and snake_case to readable format
-    return key
-        .replace(/([A-Z])/g, ' $1')
-        .replace(/_/g, ' ')
-        .replace(/\b\w/g, l => l.toUpperCase())
-        .trim();
-}
-
-// Setup hover effects for better UX
-private setupGeoJSONHoverEffects(): void {
-    if (!this.mapService.map) return;
-
-    // Set up hover effects for all layers that contain GeoJSON features
-    this.mapService.map.on('mousemove', (e) => {
-        const features = this.mapService.map?.queryRenderedFeatures(e.point);
-        const geoJsonFeatures = features?.filter(feature => 
-            feature.layer.id.includes('-point') || 
-            feature.layer.id.includes('-line') || 
-            feature.layer.id.includes('-polygon') ||
-            feature.layer.id.includes('geojson')
-        );
-
-        if (geoJsonFeatures && geoJsonFeatures.length > 0) {
-            this.mapService.map!.getCanvas().style.cursor = 'pointer';
-        } else {
-            this.mapService.map!.getCanvas().style.cursor = '';
-        }
-    });
-}
-
-// Update the navigateToPoint method
-navigateToPoint(): void {
-    if (this.selectedPoint && this.mapService.map) {
-        this.isRoutingMode = true;
-        this.endPoint = [this.selectedPoint.lng, this.selectedPoint.lat];
-        this.endAddress = this.selectedPointData?.address || '';
-        
-        // Clear any existing routes first
-        this.mapService.removeExistingRoutes();
-        this.showRouteInfo = false;
-        
-        if (this.startPoint) {
-            this.calculateRoute();
-        } else {
-            this.useCurrentLocation();
-        }
-        
-        this.showPointInfo = false;
+      this.showPointInfo = false;
+      this.showRouteInfo = false;
     }
   }
 
-  // Add these methods
+  private getFeatureCenter(feature: any): [number, number] {
+    const geometry = feature.geometry;
+
+    switch (geometry.type) {
+      case 'Point':
+        return geometry.coordinates;
+      case 'LineString':
+        const coords = geometry.coordinates;
+        const middleIndex = Math.floor(coords.length / 2);
+        return coords[middleIndex];
+      case 'Polygon':
+        const ring = geometry.coordinates[0];
+        let x = 0, y = 0;
+        ring.forEach((coord: [number, number]) => {
+          x += coord[0];
+          y += coord[1];
+        });
+        return [x / ring.length, y / ring.length];
+      default:
+        return [0, 0];
+    }
+  }
+
+  private formatPropertyName(key: string): string {
+    return key
+      .replace(/([A-Z])/g, ' $1')
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, l => l.toUpperCase())
+      .trim();
+  }
+
+  private setupGeoJSONHoverEffects(): void {
+    if (!this.mapService.map) return;
+
+    this.mapService.map.on('mousemove', (e) => {
+      const features = this.mapService.map?.queryRenderedFeatures(e.point);
+      const geoJsonFeatures = features?.filter(feature =>
+        feature.layer && typeof feature.layer.id === 'string' &&
+        (feature.layer.id.includes('-point') ||
+          feature.layer.id.includes('-line') ||
+          feature.layer.id.includes('-polygon') ||
+          feature.layer.id.includes('geojson'))
+      );
+
+      if (geoJsonFeatures && geoJsonFeatures.length > 0) {
+        this.mapService.map!.getCanvas().style.cursor = 'pointer';
+      } else {
+        this.mapService.map!.getCanvas().style.cursor = '';
+      }
+    });
+  }
+
+  navigateToPoint(): void {
+    if (this.selectedPoint && this.mapService.map) {
+      this.isRoutingMode = true;
+      this.endPoint = [this.selectedPoint.lng, this.selectedPoint.lat];
+      this.endAddress = this.selectedPointData?.address || '';
+
+      // Clear any existing routes first
+      this.mapService.removeExistingRoutes();
+      this.showRouteInfo = false;
+
+      if (this.startPoint) {
+        this.calculateRoute();
+      } else {
+        this.useCurrentLocation();
+      }
+
+      this.showPointInfo = false;
+    }
+  }
+
   setTransportMode(mode: 'driving' | 'cycling' | 'walking'): void {
     this.selectedMode = mode;
     if (this.startPoint && this.endPoint) {
-        this.calculateRoute();
+      this.calculateRoute();
     }
-}
+  }
 
-canCalculateRoute(): boolean {
+  canCalculateRoute(): boolean {
     return !!this.startPoint && !!this.endPoint;
-}
+  }
 
-calculateRouteAndShowDetails(): void {
+  calculateRouteAndShowDetails(): void {
     this.calculateRoute();
     this.showRouteDetails = true;
-    
+
     // Save to recent points
     if (this.startAddress && this.startPoint) {
-        this.addToRecentStartPoints({
-            name: this.startAddress,
-            coordinates: [this.startPoint.lng, this.startPoint.lat],
-            time: new Date()
-        });
+      this.addToRecentStartPoints({
+        name: this.startAddress,
+        coordinates: [this.startPoint.lng, this.startPoint.lat],
+        time: new Date()
+      });
     }
-    
-    if (this.endAddress && this.endPoint) {
-        this.addToRecentEndPoints({
-            name: this.endAddress,
-            coordinates: this.endPoint,
-            time: new Date()
-        });
-    }
-}
 
-addToRecentStartPoints(point: {name: string; coordinates: [number, number]; time: Date}): void {
+    if (this.endAddress && this.endPoint) {
+      this.addToRecentEndPoints({
+        name: this.endAddress,
+        coordinates: this.endPoint,
+        time: new Date()
+      });
+    }
+  }
+
+  addToRecentStartPoints(point: {name: string; coordinates: [number, number]; time: Date}): void {
     this.recentStartPoints = [
-        point,
-        ...this.recentStartPoints.filter(p => p.name !== point.name).slice(0, 4)
+      point,
+      ...this.recentStartPoints.filter(p => p.name !== point.name).slice(0, 4)
     ];
     localStorage.setItem('recentStartPoints', JSON.stringify(this.recentStartPoints));
-}
+  }
 
-addToRecentEndPoints(point: {name: string; coordinates: [number, number]; time: Date}): void {
+  addToRecentEndPoints(point: {name: string; coordinates: [number, number]; time: Date}): void {
     this.recentEndPoints = [
-        point,
-        ...this.recentEndPoints.filter(p => p.name !== point.name).slice(0, 4)
+      point,
+      ...this.recentEndPoints.filter(p => p.name !== point.name).slice(0, 4)
     ];
     localStorage.setItem('recentEndPoints', JSON.stringify(this.recentEndPoints));
-}
+  }
 
-selectRecentStartPoint(point: {name: string; coordinates: [number, number]}): void {
+  selectRecentStartPoint(point: {name: string; coordinates: [number, number]}): void {
     this.startAddress = point.name;
     this.startPoint = new maplibregl.LngLat(point.coordinates[0], point.coordinates[1]);
     this.showRecentStartPoints = false;
-}
+  }
 
-selectRecentEndPoint(point: {name: string; coordinates: [number, number]}): void {
+  selectRecentEndPoint(point: {name: string; coordinates: [number, number]}): void {
     this.endAddress = point.name;
     this.endPoint = point.coordinates;
     this.showRecentEndPoints = false;
-}
-
-formatStepDuration(seconds: number): string {
-  if (seconds < 60) {
-    return `${Math.round(seconds)} Sek`;
   }
-  return `${Math.round(seconds / 60)} Min`;
-}
 
-getStepIcon(type: string): string {
-  const icons: {[key: string]: string} = {
-    'turn-right': '↱',
-    'turn-left': '↰',
-    'turn-slight-right': '↱',
-    'turn-slight-left': '↰',
-    'turn-sharp-right': '⮲',
-    'turn-sharp-left': '⮳',
-    'uturn-right': '⮐',
-    'uturn-left': '⮑',
-    'straight': '↑',
-    'roundabout': '🔄',
-    'merge': '⮄',
-    'fork': '⋔',
-    'arrive': '🏁',
-    'depart': '🚗'
-  };
-  return icons[type] || '↑';
-}
-
-getMainStreets(): string {
-  if (!this.currentRoute || !this.currentRoute.legs) return '';
-  
-  const steps: Array<{ name?: string; distance?: number }> = this.currentRoute.legs[0].steps || [];
-  const mainStreets = steps
-    .filter((step: { name?: string; distance?: number }) => step?.name && (step?.distance ?? 0) > 100)  // Only major streets
-    .map((step: { name?: string }) => step.name as string);
-  
-  // Return unique street names
-  return [...new Set(mainStreets)]
-    .slice(0, 3)  // Show only first 3 major streets
-    .join(' → ');
-}
-
-formatStepDistance(distance: number): string {
-  if (distance < 1000) {
-    return `${Math.round(distance)}m`;
-  }
-  return `${(distance/1000).toFixed(1)}km`;
-}
-
-closeRoutingMode(): void {
-  // Clear routing state
-  this.clearRoute();
-  
-  // Reset UI state
-  this.isRoutingMode = false;
-  this.showRouteDetails = false;
-  this.showRecentStartPoints = false;
-  this.showRecentEndPoints = false;
-  
-  // Clear search and suggestions
-  this.searchAddress = '';
-  this.suggestions = [];
-}
-
-// New handler — wird aufgerufen, wenn RoutingComponent eine Route anfordert
-  onRouteRequested(payload: { start: [number, number], end: [number, number], mode: 'driving' | 'cycling' | 'walking' }) {
-    // Set addresses/state for UI
-    this.selectedMode = payload.mode;
-    this.startCoords = payload.start;
-    this.endPoint = payload.end;
-
-    // also set startPoint as maplibregl LngLat if used elsewhere
-    this.startPoint = new maplibregl.LngLat(payload.start[0], payload.start[1]);
-
-    // Call existing calculateRoute implementation that uses startPoint and endPoint
-    // If your calculateRoute method is on this component, call it; otherwise adapt to your mapService.
-    if (this.calculateRoute) {
-      // some implementations expect this.startPoint/this.endPoint already set
-      try {
-        this.calculateRoute();
-      } catch (e) {
-        console.error('Fehler beim Starten der Routenberechnung:', e);
-      }
+  formatStepDuration(seconds: number): string {
+    if (seconds < 60) {
+      return `${Math.round(seconds)} Sek`;
     }
+    return `${Math.round(seconds / 60)} Min`;
+  }
+
+  getStepIcon(type: string): string {
+    const icons: {[key: string]: string} = {
+      'turn-right': '↱',
+      'turn-left': '↰',
+      'turn-slight-right': '↱',
+      'turn-slight-left': '↰',
+      'turn-sharp-right': '⮲',
+      'turn-sharp-left': '⮳',
+      'uturn-right': '⮐',
+      'uturn-left': '⮑',
+      'straight': '↑',
+      'roundabout': '🔄',
+      'merge': '⮄',
+      'fork': '⋔',
+      'arrive': '🏁',
+      'depart': '🚗'
+    };
+    return icons[type] || '↑';
+  }
+
+  getMainStreets(): string {
+    if (!this.currentRoute || !this.currentRoute.legs) return '';
+
+    const steps: Array<{ name?: string; distance?: number }> = this.currentRoute.legs[0].steps || [];
+    const mainStreets = steps
+      .filter((step: { name?: string; distance?: number }) => step?.name && (step?.distance ?? 0) > 100)
+      .map((step: { name?: string }) => step.name as string);
+
+    return [...new Set(mainStreets)]
+      .slice(0, 3)
+      .join(' → ');
+  }
+
+  formatStepDistance(distance: number): string {
+    if (distance < 1000) {
+      return `${Math.round(distance)}m`;
+    }
+    return `${(distance/1000).toFixed(1)}km`;
+  }
+
+  closeRoutingMode(): void {
+    this.clearRoute();
+
+    this.isRoutingMode = false;
+    this.showRouteDetails = false;
+    this.showRecentStartPoints = false;
+    this.showRecentEndPoints = false;
+
+    this.searchAddress = '';
+    this.suggestions = [];
+  }
+
+  // New handler — wird aufgerufen, wenn RoutingComponent eine Route anfordert
+  onRouteRequested(evt: { start: [number,number], end: [number,number], mode: 'driving' | 'cycling' | 'walking' | string, geojson?: any, summary?: any }) {
+    if (evt?.geojson) {
+      this.pendingRouteGeoJSON = evt.geojson;
+      this.pendingRouteSummary = evt.summary || null;
+      this.pendingRouteMeta = { start: evt.start, end: evt.end, mode: evt.mode as string };
+      this.showSaveRoutePrompt = true;
+      return;
+    }
+
+    this.selectedMode = (evt.mode as any) || this.selectedMode;
+    this.startCoords = evt.start;
+    this.endPoint = evt.end;
+    this.startPoint = new maplibregl.LngLat(evt.start[0], evt.start[1]);
+
+    try {
+      this.calculateRoute();
+    } catch (e) {
+      console.error('Fehler beim Starten der Routenberechnung:', e);
+    }
+  }
+
+  // Save / Cancel handlers für das Prompt
+  savePendingRoute(name?: string): void {
+    if (!this.pendingRouteGeoJSON) return;
+    const finalName = name || `Route ${new Date().toLocaleString()}`;
+    try {
+      this.dataService.addUserRouteFromGeoJSON(this.pendingRouteGeoJSON, finalName);
+    } catch (e) {
+      console.error('Konnte Route nicht speichern', e);
+    }
+    this.clearPendingRoutePrompt();
+  }
+
+  cancelPendingRoute(): void {
+    this.clearPendingRoutePrompt();
+  }
+
+  private clearPendingRoutePrompt(): void {
+    this.pendingRouteGeoJSON = null;
+    this.pendingRouteSummary = null;
+    this.pendingRouteMeta = null;
+    this.showSaveRoutePrompt = false;
   }
 }
