@@ -22,10 +22,12 @@ export class RoutingComponent implements OnInit, OnChanges {
     summary?: any
   }>();
   @Output() closeRequested = new EventEmitter<void>();
+  @Output() useCurrentLocationRequested = new EventEmitter<void>();
 
   // initialize suggestion arrays to avoid "possibly undefined" in templates
   startSuggestions: any[] = [];
   endSuggestions: any[] = [];
+
   startPoint: [number, number] | null = null;
   endPoint: [number, number] | null = null;
   routes: any[] = [];
@@ -330,5 +332,10 @@ export class RoutingComponent implements OnInit, OnChanges {
     const hasStart = !!(this.startPoint || (this.startAddress && this.startAddress.trim().length > 0));
     const hasEnd = !!(this.endPoint || (this.endAddress && this.endAddress.trim().length > 0));
     return hasStart && hasEnd;
+  }
+
+  // Wird vom Template aufgerufen; leitet die Anfrage an den Parent weiter
+  useCurrentLocation(): void {
+    this.useCurrentLocationRequested.emit();
   }
 }

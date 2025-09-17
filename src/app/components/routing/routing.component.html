@@ -1,77 +1,34 @@
-<div class="routing-box" role="region" aria-label="Routing">
-  <div class="routing-header">
-    <div class="transport-modes" aria-hidden="false">
-      <button type="button" [class.active]="selectedMode==='driving'" (click)="selectedMode='driving'">🚗</button>
-      <button type="button" [class.active]="selectedMode==='cycling'" (click)="selectedMode='cycling'">🚲</button>
-      <button type="button" [class.active]="selectedMode==='walking'" (click)="selectedMode='walking'">🚶</button>
-    </div>
-    <button class="close-button" type="button" (click)="requestClose()" aria-label="Schließen">×</button>
-  </div>
+<div class="routing-box">
+  <h3>Routing</h3>
+  <label for="startPoint">Startpunkt:</label>
+  <input
+    id="startPoint"
+    type="text"
+    [(ngModel)]="startAddress"
+    (input)="onStartPointInput($event)"
+    placeholder="Startpunkt eingeben"
+    class="form-control"
+  />
+  <ul *ngIf="startSuggestions.length > 0" class="suggestions">
+    <li *ngFor="let suggestion of startSuggestions" (click)="selectStartSuggestion(suggestion)">
+      {{ suggestion.display_name }}
+    </li>
+  </ul>
 
-  <div class="routing-inputs">
-    <div class="input-group">
-      <span class="dot start">A</span>
-      <input
-        id="startPoint"
-        name="startPoint"
-        type="text"
-        placeholder="Startpunkt"
-        [(ngModel)]="startAddress"
-        (input)="onStartPointInput($event)"
-        (focus)="showRecentStartPoints = true"
-        autocomplete="off" />
-      <button class="location-button" type="button" (click)="useCurrentLocation()" title="Aktuellen Standort verwenden">📍</button>
-      <ul *ngIf="startSuggestions?.length > 0" class="suggestions" role="listbox" aria-label="Start Vorschläge">
-        <li *ngFor="let s of startSuggestions; let i = index" role="option" (click)="selectStartSuggestion(s)" tabindex="0">
-          {{ s.display_name }}
-        </li>
-      </ul>
-    </div>
+  <label for="endPoint">Endpunkt:</label>
+  <input
+    id="endPoint"
+    type="text"
+    [(ngModel)]="endAddress"
+    (input)="onEndPointInput($event)"
+    placeholder="Endpunkt eingeben"
+    class="form-control"
+  />
+  <ul *ngIf="endSuggestions.length > 0" class="suggestions">
+    <li *ngFor="let suggestion of endSuggestions" (click)="selectEndSuggestion(suggestion)">
+      {{ suggestion.display_name }}
+    </li>
+  </ul>
 
-    <div class="input-group">
-      <span class="dot end">B</span>
-      <input
-        id="endPoint"
-        name="endPoint"
-        type="text"
-        placeholder="Ziel"
-        [(ngModel)]="endAddress"
-        (input)="onEndPointInput($event)"
-        (focus)="showRecentEndPoints = true"
-        autocomplete="off" />
-      <ul *ngIf="endSuggestions?.length > 0" class="suggestions" role="listbox" aria-label="Ziel Vorschläge">
-        <li *ngFor="let s of endSuggestions; let i = index" role="option" (click)="selectEndSuggestion(s)" tabindex="0">
-          {{ s.display_name }}
-        </li>
-      </ul>
-    </div>
-  </div>
-
-  <div class="recent-locations" *ngIf="showRecentStartPoints && recentStartPoints?.length">
-    <div *ngFor="let p of recentStartPoints" (click)="selectStartSuggestion(p)" class="recent-item">
-      📍 {{ p.name }}
-    </div>
-  </div>
-
-  <div class="recent-locations" *ngIf="showRecentEndPoints && recentEndPoints?.length">
-    <div *ngFor="let p of recentEndPoints" (click)="selectEndSuggestion(p)" class="recent-item">
-      📍 {{ p.name }}
-    </div>
-  </div>
-
-  <div class="actions">
-    <button class="route-button" type="button" (click)="calculateRouteAndEmit()" [disabled]="!canCalculateRoute()">
-      Route berechnen
-    </button>
-
-    <!-- Neuer Button: nur sichtbar, wenn eine Route berechnet wurde -->
-    <button
-      *ngIf="lastRouteGeoJSON"
-      class="save-route-button"
-      type="button"
-      (click)="saveComputedRoute()"
-      title="Berechnete Route als Layer speichern">
-      Als Layer speichern
-    </button>
-  </div>
+  <button class="btn btn-primary" (click)="calculateRoute()">Route berechnen</button>
 </div>

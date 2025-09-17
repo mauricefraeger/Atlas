@@ -4,10 +4,19 @@
 </button>
 
 <!-- Panel-Inhalt: wird ein-/ausgeblendet -->
-<div *ngIf="isOpen" class="chat-panel-simple" role="region" aria-label="Chat Panel">
+<div *ngIf="isOpen"
+     class="chat-panel-simple"
+     role="region"
+     aria-label="Chat Panel"
+     [ngStyle]="panelStyle">
   <!-- optionaler Header mit Close-Button -->
-  <div class="chat-header">
-    <button class="close-btn" (click)="closePanel()" aria-label="Schließen">✕</button>
+  <div class="chat-header"
+       (mousedown)="startDrag($event)"
+       (touchstart)="startDrag($event)">
+    <button class="close-btn"
+            (click)="closePanel(); $event.stopPropagation()"
+            (mousedown)="$event.stopPropagation()"
+            aria-label="Schließen">✕</button>
   </div>
 
   <!-- 1. Vereinfachte Nachrichtenliste -->

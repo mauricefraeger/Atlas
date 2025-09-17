@@ -8,28 +8,74 @@
         <!-- Simple Search Mode -->
         <div class="search-input-wrapper" *ngIf="!isRoutingMode">
           <button class="search-icon">🔍</button>
-          <input type="text"
-                 placeholder="Suche auf der Karte"
-                 (input)="onSearchInput($event)"
-                 [(ngModel)]="searchAddress"
+          <input type="text" 
+                 placeholder="Suche auf der Karte" 
+                 (input)="onSearchInput($event)" 
+                 [(ngModel)]="searchAddress" 
                  (keyup.enter)="onSearchEnter()" />
           <button class="directions-button" (click)="toggleRoutingMode()">
             <span>🚗</span>
           </button>
         </div>
 
-        <!-- Routing Mode moved to standalone component -->
-        <ng-container *ngIf="isRoutingMode">
-          <app-routing
-            [startAddress]="startAddress"
-            [endAddress]="endAddress"
-            [selectedMode]="selectedMode"
-            (startAddressChange)="startAddress = $event"
-            (endAddressChange)="endAddress = $event"
-            (routeRequested)="onRouteRequested($event)"
-            (closeRequested)="closeRoutingMode()">
-          </app-routing>
-        </ng-container>
+        <!-- Routing Mode -->
+        <div class="routing-wrapper" *ngIf="isRoutingMode">
+          <div class="routing-header">
+            <div class="transport-modes">
+              <button [class.active]="selectedMode === 'driving'" (click)="setTransportMode('driving')">
+                🚗
+              </button>
+              <button [class.active]="selectedMode === 'cycling'" (click)="setTransportMode('cycling')">
+                🚲
+              </button>
+              <button [class.active]="selectedMode === 'walking'" (click)="setTransportMode('walking')">
+                🚶
+              </button>
+            </div>
+          </div>
+
+          <div class="routing-inputs">
+            <div class="input-group">
+              <span class="dot start">A</span>
+              <input type="text" 
+                     placeholder="Startpunkt" 
+                     [(ngModel)]="startAddress"
+                     (input)="onStartPointInput($event)"
+                     (focus)="showRecentStartPoints = true"/>
+              <button class="location-button" (click)="useCurrentLocation()">📍</button>
+            </div>
+            <div class="input-group">
+              <span class="dot end">B</span>
+              <input type="text" 
+                     placeholder="Ziel" 
+                     [(ngModel)]="endAddress"
+                     (input)="onEndPointInput($event)"
+                     (focus)="showRecentEndPoints = true"/>
+            </div>
+          </div>
+
+          <!-- Recent locations dropdown -->
+          <div class="recent-locations" *ngIf="showRecentStartPoints && recentStartPoints.length > 0">
+            <div class="recent-location" *ngFor="let point of recentStartPoints" (click)="selectRecentStartPoint(point)">
+              <span class="location-icon">📍</span>
+              <span class="location-name">{{ point.name }}</span>
+              <span class="location-time">{{ point.time | date:'shortTime' }}</span>
+            </div>
+          </div>
+
+          <div class="recent-locations" *ngIf="showRecentEndPoints && recentEndPoints.length > 0">
+            <div class="recent-location" *ngFor="let point of recentEndPoints" (click)="selectRecentEndPoint(point)">
+              <span class="location-icon">📍</span>
+              <span class="location-name">{{ point.name }}</span>
+              <span class="location-time">{{ point.time | date:'shortTime' }}</span>
+            </div>
+          </div>
+
+          <button class="route-button" (click)="calculateRouteAndShowDetails()" [disabled]="!canCalculateRoute()">
+            Route berechnen
+          </button>
+          <button class="close-button" (click)="toggleRoutingMode()">×</button>
+        </div>
       </div>
 
       <!-- Suggestions -->

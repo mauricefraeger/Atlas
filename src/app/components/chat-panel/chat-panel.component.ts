@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild, ElementRef, AfterViewChecked, ChangeDetectorRef, NgZone } from '@angular/core';
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewChecked, ChangeDetectorRef, NgZone } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { GeodataAnalysisService } from '../../services/geodata-analysis.service';
 import { MapService } from '../../services/map.service';
@@ -24,13 +24,15 @@ interface ChatMessage {
   templateUrl: './chat-panel.component.html',
   styleUrls: ['./chat-panel.component.scss']
 })
-export class ChatPanelComponent implements OnInit, AfterViewChecked {
+export class ChatPanelComponent implements OnInit, OnDestroy, AfterViewChecked {
   @ViewChild('messagesContainer') messagesContainer!: ElementRef;
   
   isOpen = true; // Neuer Zustand für das Öffnen/Schließen
   userInput = '';
   isLoading = false;
   messages: ChatMessage[] = [];
+
+
 
   constructor(
     private geodataService: GeodataAnalysisService,
@@ -50,6 +52,31 @@ export class ChatPanelComponent implements OnInit, AfterViewChecked {
       content: 'Hallo! Ich kann Ihnen bei der Suche nach geografischen Daten helfen.\n\nBeispiele:\n• "Hotels in Bonn"\n• "Restaurants in Köln"\n• "Schulen in Berlin"\n• "Zeige mir deutsche Bundesländer"\n• "Deutschland Grenze"\n\nFragen Sie einfach nach dem was Sie suchen!',
       timestamp: new Date()
     });
+
+    // initial position: rechts am Bildschirmrand mit 20px Abstand
+    const vw = window.innerWidth || document.documentElement.clientWidth;
+    this.panelLeft = Math.max(10, vw - this.panelWidth - 20);
+
+    // Versuche das Panel direkt unter dem sichtbaren Chat-Toggle zu platzieren
+    let desiredTop = this.startTop;
+    const toggleEl = document.querySelector('.chat-toggle') as HTMLElement | null;
+    if (toggleEl) {
+      const rect = toggleEl.getBoundingClientRect();
+      desiredTop = Math.round(rect.top + rect.height + 10); // 8px Abstand unterhalb des Buttons
+    }
+
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    const maxTop = Math.max(10, vh - this.panelHeight - 10);
+    // Clamp in den Viewport-Bereich
+    this.panelTop = Math.min(Math.max(10, desiredTop), maxTop);
+
+    this.startLeft = this.panelLeft;
+    this.startTop = this.panelTop;
+    this.updatePanelStyle();
+  }
+
+  ngOnDestroy() {
+    this.onDragEnd();
   }
 
   ngAfterViewChecked() {
@@ -947,5 +974,103 @@ out geom;`;
     if (!content) return '';
     const html = content.replace(/\n/g, '<br>');
     return this.sanitizer.bypassSecurityTrustHtml(html);
+  }
+
+  // Drag & Drop Methoden
+  // Drag state
+  panelStyle: { [key: string]: any } = {};
+  private isDragging = false;
+  private dragStartX = 0;
+  private dragStartY = 0;
+  private startLeft = 20;
+  private startTop = 80;
+  private panelLeft = 20;
+  private panelTop = 80;
+  private panelWidth = 360;
+  private panelHeight = 400;
+
+  // bind methods so we can add/remove listeners
+  private onDragMove = (ev: MouseEvent | TouchEvent) => {
+    const e = this.getPointerEvent(ev);
+    const dx = e.clientX - this.dragStartX;
+    const dy = e.clientY - this.dragStartY;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    // compute max allowed positions (keeps panel fully visible)
+    const maxLeft = Math.max(0, vw - this.panelWidth);
+    const maxTop = Math.max(0, vh - this.panelHeight);
+
+    this.panelLeft = Math.min(Math.max(0, this.startLeft + dx), maxLeft);
+    this.panelTop = Math.min(Math.max(0, this.startTop + dy), maxTop);
+    this.updatePanelStyle();
+
+    if (ev.cancelable) ev.preventDefault();
+  };
+
+  private onDragEnd = (_ev?: Event) => {
+    this.isDragging = false;
+    document.removeEventListener('mousemove', this.onDragMove);
+    document.removeEventListener('mouseup', this.onDragEnd);
+    document.removeEventListener('touchmove', this.onDragMove);
+    document.removeEventListener('touchend', this.onDragEnd);
+    document.body.classList.remove('chat-dragging');
+  };
+
+  startDrag(event: MouseEvent | TouchEvent) {
+    // Ignore if clicking interactive elements (button etc.)
+    const target = (event.target as HTMLElement);
+    if (target.closest('.close-btn') || target.closest('button')) {
+      return;
+    }
+
+    event.preventDefault();
+    const e = this.getPointerEvent(event);
+
+    // measure panel size if possible
+    const panelEl = (target.closest('.chat-panel-simple') || document.querySelector('.chat-panel-simple')) as HTMLElement | null;
+    if (panelEl) {
+      const rect = panelEl.getBoundingClientRect();
+      this.panelWidth = rect.width || this.panelWidth;
+      this.panelHeight = rect.height || this.panelHeight;
+
+      // remove conflicting CSS that can make top changes affect height
+      panelEl.style.bottom = 'auto';
+      panelEl.style.right = 'auto';
+      // ensure width stays stable while dragging
+      panelEl.style.width = `${this.panelWidth}px`;
+    }
+
+    this.isDragging = true;
+    this.dragStartX = e.clientX;
+    this.dragStartY = e.clientY;
+    this.startLeft = this.panelLeft;
+    this.startTop = this.panelTop;
+
+    document.addEventListener('mousemove', this.onDragMove);
+    document.addEventListener('mouseup', this.onDragEnd);
+    document.addEventListener('touchmove', this.onDragMove, { passive: false });
+    document.addEventListener('touchend', this.onDragEnd);
+    document.body.classList.add('chat-dragging');
+  }
+
+  private getPointerEvent(ev: MouseEvent | TouchEvent): MouseEvent {
+    if ((ev as TouchEvent).touches && (ev as TouchEvent).touches.length) {
+      const t = (ev as TouchEvent).touches[0];
+      return { clientX: t.clientX, clientY: t.clientY } as unknown as MouseEvent;
+    }
+    return ev as MouseEvent;
+  }
+
+  private updatePanelStyle() {
+    this.panelStyle = {
+      position: 'fixed',
+      left: `${this.panelLeft}px`,
+      top: `${this.panelTop}px`,
+      right: 'auto',
+      bottom: 'auto',
+      zIndex: 1000,
+      width: `${this.panelWidth}px`
+    };
   }
 }

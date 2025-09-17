@@ -9,8 +9,9 @@
   // Layout & Größe
   display: flex;
   flex-direction: column;
-  width: 380px;
-  max-height: 70vh;
+  max-width: 420px;
+  width: 360px;
+  overflow: hidden;
 
   // Design im Dark-Mode (passend zum Menü)
   background-color: #2d2d2d; // Haupt-Hintergrundfarbe aus dem Menü
@@ -180,16 +181,20 @@
 
 // Chat-Kopfzeile
 .chat-header {
+  height: 36px;
   display: flex;
+  align-items: center;
   justify-content: flex-end;
-  padding: 6px;
-  background: transparent;
+  padding: 4px 8px;
+  cursor: move; /* zeigt an, dass Header gezogen werden kann */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 // Schließen-Button
 .close-btn {
-  border: none;
   background: transparent;
+  border: none;
   font-size: 16px;
   cursor: pointer;
   padding: 4px 8px;
